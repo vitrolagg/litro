@@ -416,14 +416,14 @@ def show_format(inventory: pd.DataFrame) -> None:
 
 # region Leitura de todos os arquivos
 
-def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Lê cada arquivo uma vez e junta as medições de todos.
 
     Args:
         inventory: Inventário de arquivos
 
     Returns:
-        Tupla com quatro DataFrames:
+        Tupla com cinco DataFrames:
 
             reading: Medições da leitura. Colunas:
                 'categoria': Nome da subpasta onde o arquivo está
@@ -435,6 +435,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                 'memoria_mb': Memória ocupada pelo DataFrame do arquivo, em MB
                 'datas_falhas': Datas que não convertem com '%d/%m/%Y'
                 'venda_falhas': Valores de venda que não convertem para número
+                'cnpj_falhas': CNPJs que não têm 14 dígitos depois de tirar a pontuação
                 'erro': Mensagem do erro, se a leitura falhou, ou None
                 Uma linha por arquivo. As medições de um arquivo que falhou ficam vazias.
 
@@ -454,6 +455,12 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             'desenho': Formato do valor de venda, com cada dígito trocado por 9
             'linhas': Quantidade de linhas com esse formato
             Arquivos que falharam ficam de fora.
+
+        cnpj: Formatos do CNPJ da Revenda, uma linha por arquivo e formato. Colunas:
+            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'desenho': Formato do CNPJ, com cada dígito trocado por 9
+            'linhas': Quantidade de linhas com esse formato
+            Arquivos que falharam ficam de fora.
     """
 
     # Aviso de progresso: fica só no terminal, não vai para o relatório
@@ -469,6 +476,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
 
     # Formatos de valor de venda, uma linha por arquivo e formato.
     sales_rows = []
+
+    # Formatos de CNPJ, uma linha por arquivo e formato
+    cnpj_rows = []
 
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
@@ -545,6 +555,25 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                     }
                 )
 
+        # Tira os formatos de CNPJ do dicionário, porque eles vão para outro DataFrame
+        cnpj = profile.pop('cnpj')
+
+        # Arquivo que falhou não tem formatos de CNPJ
+        if cnpj is not None:
+
+            # Cada formato do arquivo vira uma linha
+            for shape, count in cnpj.items():
+
+                cnpj_rows.append(
+                    {
+                        'categoria' : row.categoria,
+                        'arquivo' : row.arquivo,
+                        'inicio' : row.inicio,
+                        'desenho' : shape,
+                        'linhas' : count,
+                    }
+                )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -558,14 +587,17 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             'memoria_mb',
             'datas_falhas',
             'venda_falhas',
+            'cnpj_falhas',
             'erro'
             ]
         )
+
     nulls = pd.DataFrame(nulls_rows)
     dates = pd.DataFrame(dates_rows)
     sales = pd.DataFrame(sales_rows)
+    cnpj = pd.DataFrame(cnpj_rows)
 
-    return reading, nulls, dates, sales
+    return reading, nulls, dates, sales, cnpj
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -749,6 +781,34 @@ def show_sales(sales:pd.DataFrame, reading: pd.DataFrame) -> None:
 
     REPORT.line(f"Valores que falham na conversão para número (vírgula trocada por ponto): {failures:,}")
 
+def show_cnpj(cnpj: pd.DataFrame, reading: pd.DataFrame) -> None:
+    """Imprime os formatos do CNPJ da Revenda e quantos não têm 14 dígitos."""
+
+    REPORT.title("CNPJ DA REVENDA")
+
+    # Agrupa as linhas de todos os arquivos pelo formato, como foi feito com os cabeçalhos
+    patterns = cnpj.groupby('desenho').agg(
+        linhas=('linhas', 'sum'),
+        arquivos=('arquivo', 'nunique'),
+        primeiro=('inicio', 'min'),
+        ultimo=('inicio', 'max'),
+    )
+
+    # Do formato mais comum para o menos comum
+    patterns = patterns.sort_values('linhas', ascending=False)
+
+    # Formata as datas para exibição
+    patterns['primeiro'] = patterns['primeiro'].dt.strftime('%Y-%m')
+    patterns['ultimo'] = patterns['ultimo'].dt.strftime('%Y-%m')
+
+    REPORT.line('Formatos encontrados (cada dígito trocado por 9):')
+    REPORT.table(patterns)
+
+    # Total de CNPJs que não têm 14 dígitos. O sum ignora os arquivos que falharam na leitura
+    failures = int(reading['cnpj_falhas'].sum())
+
+    REPORT.line(f"CNPJs que não têm 14 dígitos depois de tirar a pontuação: {failures:,}")
+
 # endregion
 
 # region Função principal
@@ -765,7 +825,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -778,6 +838,9 @@ def main():
 
     # Formatos de valor de venda
     show_sales(sales, reading)
+
+    # Formatos do CNPJ da Revenda
+    show_cnpj(cnpj, reading)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

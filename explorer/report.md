@@ -77,11 +77,11 @@ Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       62.3 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        8.9 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       17.1 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       56.5 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        8.8 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       16.3 |
 | Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        2.8 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       91.1 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       84.4 |
 
 Total de linhas: 35,134,700
 
@@ -157,3 +157,14 @@ Formatos encontrados (cada dígito trocado por 9):
 | 9,9999    |       14 |          4 | 2004-01    | 2005-07  |
 
 Valores que falham na conversão para número (vírgula trocada por ponto): 0
+
+## =============================== CNPJ DA REVENDA ================================
+
+Formatos encontrados (cada dígito trocado por 9):
+
+| desenho            |   linhas |   arquivos | primeiro   | ultimo   |
+|:-------------------|---------:|-----------:|:-----------|:---------|
+| 99.999.999/9999-99 | 34686478 |         91 | 2004-01    | 2026-10  |
+| 99999999999999     |   437631 |          1 | 2025-07    | 2025-07  |
+
+CNPJs que não têm 14 dígitos depois de tirar a pontuação: 0

@@ -206,6 +206,32 @@ def count_number_failures(column: pd.Series) -> int:
     # Falha: o texto estava preenchido e mesmo assim virou NaN
     return int((column.notna() & numbers.isna()).sum())
 
+def count_digit_length_failures(column: pd.Series, length: int) -> int:
+    """Conta os valores que não têm a quantidade de dígitos esperada.
+
+    Tira tudo o que não é dígito (pontuação, espaços ou qualquer outro
+    caractere) e confere se sobra a quantidade esperada. Não converte
+    para número porque o valor é um identificador, como o CNPJ: a
+    conversão apagaria os zeros à esquerda. Campo vazio não conta,
+    porque já foi contado como nulo.
+
+    Args:
+        column: Coluna com os valores, como texto.
+        length: Quantidade de dígitos esperada, como 14 para o CNPJ.
+
+    Returns:
+        Quantidade de linhas que falharam.
+    """
+
+    # Remove tudo que não é dígito: pontuação, espaços ou qualquer outro caractere
+    just_digit = column.str.replace(r'\D', '', regex=True)
+
+    # True onde a quantidade de dígitos é diferente da esperada
+    wrong_length = just_digit.str.len() != length
+
+    # Falha: o texto estava preenchido e mesmo assim não tem a quantidade de dígitos esperada
+    return int((column.notna() & wrong_length).sum())
+
 def profile_file(path) -> dict:
     """Lê um arquivo uma vez e devolve tudo o que a exploração mede nele.
 
@@ -230,6 +256,8 @@ def profile_file(path) -> dict:
             'datas_falhas': Quantidade de datas que não convertem com '%d/%m/%Y'. \n
             'venda': Dict com cada formato do Valor de Venda e a quantidade de linhas. \n
             'venda_falhas': Quantidade de valores de venda que não convertem para número. \n
+            'cnpj': Dict com cada formato do CNPJ da Revenda e a quantidade de linhas. \n
+            'cnpj_falhas': Quantidade de CNPJs que não têm 14 dígitos. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -257,6 +285,8 @@ def profile_file(path) -> dict:
             'datas_falhas' : None, 
             'venda' : None,
             'venda_falhas' : None,
+            'cnpj' : None,
+            'cnpj_falhas' : None,
             'erro': str(e)
             }
 
@@ -296,6 +326,12 @@ def profile_file(path) -> dict:
     # Valores de venda que não convertem para número, trocando a vírgula decimal por ponto
     sale_value_failures = count_number_failures(df['Valor de Venda'])
 
+    # Formatos de CNPJ encontrados no arquivo
+    cnpj_shapes = find_shapes(df['CNPJ da Revenda'])
+
+    # CNPJs que não têm 14 dígitos depois de tirar a pontuação
+    cnpj_failures = count_digit_length_failures(df['CNPJ da Revenda'], 14)
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -306,6 +342,8 @@ def profile_file(path) -> dict:
         'datas_falhas' : date_failures, 
         'venda' : sale_value_shapes,
         'venda_falhas' : sale_value_failures,
+        'cnpj' : cnpj_shapes,
+        'cnpj_falhas' : cnpj_failures,
         'erro': None
         }
 
