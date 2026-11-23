@@ -77,11 +77,11 @@ Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       56.5 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        8.8 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       16.3 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        2.8 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       84.4 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       60.0 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        6.0 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       16.2 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        2.7 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       84.8 |
 
 Total de linhas: 35,134,700
 

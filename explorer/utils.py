@@ -95,6 +95,65 @@ def format_mb(value: float) -> str:
 
     return f"{value/1024:.2f} GB" if value > 1024 else f"{value:.2f} MB"
 
+def format_time(value: float) -> str:
+    """Recebe um valor de tempo em segundos e retorna o texto formatado e convertido
+    
+    Args:
+        value: Valor em segundos. Tipo float
+    
+    Returns:
+        Texto com o valor formatado com a unidade de medida e convertido.
+    
+    Raises:
+        ValueError: Quando o valor de tempo recebido é negativo.
+    """
+
+    # Se o tempo for negativo
+    if value < 0:
+
+        # Lança ValueError
+        raise ValueError(f'O tempo não pode ser negativo: {value}')
+
+    # Se estiver na casa dos segundos
+    if value < 60:
+
+        # Se estiver na casa do plural
+        if value >= 2:
+        
+            return f'{value:.2f} segundos'
+        else:
+        
+            return f'{value:.2f} segundo'
+
+    # Se estiver na casa dos minutos
+    elif value >= 60 and value < 3600:
+
+        # Converte o valor para minutos
+        result = value / 60
+
+
+        # Se estiver na casa do plural
+        if result >= 2:
+        
+            return f'{result:.2f} minutos'
+        else:
+        
+            return f'{result:.2f} minuto'
+
+    # Se estiver na casa das horas
+    elif value >= 3600:
+    
+        # Converte o valor para horas
+        result = value / 3600
+
+        # Se estiver na casa do plural
+        if result >= 2:
+        
+            return f'{result:.2f} horas'
+        else:
+        
+            return f'{result:.2f} hora'
+
 # endregion
 
 # region Leitura dos arquivos

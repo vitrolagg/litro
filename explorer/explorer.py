@@ -11,6 +11,7 @@ e grava os mesmos resultados em report.md:
 # Biblioteca padrão
 from pathlib import Path
 import re
+import time
 
 # Biblioteca de terceiros
 import pandas as pd
@@ -815,6 +816,9 @@ def show_cnpj(cnpj: pd.DataFrame, reading: pd.DataFrame) -> None:
 
 def main():
 
+    # Inica o contador do tempo de execução do script
+    start_count = time.perf_counter()
+
     # Lista os arquivos e o período que cada um cobre
     inventory = build_inventory(RAW_PATH)
 
@@ -844,6 +848,13 @@ def main():
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)
+
+    # Diferença entre o contador final e o inicial do tempo de execução do script
+    finish_counter = time.perf_counter() - start_count
+
+    print(f' TEMPO TOTAL DE EXECUÇÃO DO SCRIPT '.center(80, '='))
+
+    print(f'Tempo: {utils.format_time(finish_counter)}')
 
 # endregion
 
