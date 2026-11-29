@@ -71,7 +71,7 @@ REPORT = Report()
 BASE_MEMORY = 70
 
 # Orçamento de memória (MB)
-BUDGET = 2000
+BUDGET = 3000
 
 # Proporção de crescimento ao carregar o arquivo em memória
 PROPORTION = 6
@@ -80,12 +80,12 @@ PROPORTION = 6
 
 # endregion
 
-# region Processamento parelelo
+# region Processamento paralelo
 
 def weight(row):
     """Recebe um arquivo como linha do inventory e devolve o peso estimado em memória"""
     
-    return BASE_MEMORY + row.tamanho * PROPORTION
+    return float(BASE_MEMORY + row.tamanho * PROPORTION)
 
 # endregion
 
@@ -492,7 +492,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
     # Memória reservada atual
     reserved = 0
 
-    # Fila do processaento principal
+    # Fila do processamento principal
     queue = list(enumerate(inventory.itertuples()))
 
     # Arquivos em processamento
@@ -549,101 +549,103 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             # Espera até pelo menos uma das que está rodando terminar
             done, _ = wait(running, return_when=FIRST_COMPLETED)
 
-
-            # Cada future prnta para a sua posição
+            # Cada future pronta para a sua posição
             for future in done:
-            
-                # Descobre a posição da comanda e tira da fila que está rodando
+
+                # Descobre a posição do arquivo e tira da lista dos que estão rodando
                 position = running.pop(future)
 
+                # O arquivo que terminou (não o último entregue ao pool)
+                row = inventory.iloc[position]
+
                 # Remove a memória da reserva
-                reserved -= weight(inventory.iloc[position])
+                reserved -= weight(row)
 
                 profile = future.result()
 
                 finished += 1
-        
-            # Mostra o progresso: tempo de leitura e memória do arquivo, ou ERRO se a leitura falhou
-            result = ('ERRO' if profile['erro'] is not None else f'{profile["segundos"]:.2f} s, {utils.format_mb(profile["memoria_mb"])}')
 
-            print(f'    [{finished:>{width}}/{total}] {row.categoria} / {row.arquivo}: {result}')
+                # Mostra o progresso: tempo de leitura e memória do arquivo, ou ERRO se a leitura falhou
+                result = ('ERRO' if profile['erro'] is not None else f'{profile["segundos"]:.2f} s, {utils.format_mb(profile["memoria_mb"])}')
 
-            # Tira os nulos do dicionário, porque eles vão para outro DataFrame
-            nulls = profile.pop('nulos')
+                print(f'    [{finished:>{width}}/{total}] {row.categoria} / {row.arquivo}: {result}')
 
-            # Identifica de qual arquivo vieram as medições
-            profile['categoria'] = row.categoria
-            profile['arquivo'] = row.arquivo
+                # Tira os nulos do dicionário, porque eles vão para outro DataFrame
+                nulls = profile.pop('nulos')
 
-            # Tamanho em disco, para comparar com a memória ocupada
-            profile['tamanho'] = row.tamanho
+                # Identifica de qual arquivo vieram as medições
+                profile['categoria'] = row.categoria
+                profile['arquivo'] = row.arquivo
 
-            reading_rows.append(profile)
+                # Tamanho em disco, para comparar com a memória ocupada
+                profile['tamanho'] = row.tamanho
 
-            # Arquivo que falhou não tem contagem de nulos
-            if nulls is not None:
+                reading_rows.append(profile)
 
-                # Identifica a categoria, usada para agrupar as porcentagens
-                nulls['categoria'] = row.categoria
+                # Arquivo que falhou não tem contagem de nulos
+                if nulls is not None:
 
-                nulls_rows.append(nulls)
+                    # Identifica a categoria, usada para agrupar as porcentagens
+                    nulls['categoria'] = row.categoria
 
-            # Tira os formatos de data do dicionário, porque eles vão para outro DataFrame
-            dates = profile.pop('datas')
+                    nulls_rows.append(nulls)
 
-            # Arquivo que falhou não tem formatos de data
-            if dates is not None:
+                # Tira os formatos de data do dicionário, porque eles vão para outro DataFrame
+                dates = profile.pop('datas')
 
-                # Cada formato do arquivo vira uma linha
-                for shape, count in dates.items():
+                # Arquivo que falhou não tem formatos de data
+                if dates is not None:
 
-                    dates_rows.append(
-                        {
-                            'categoria' : row.categoria,
-                            'arquivo' : row.arquivo,
-                            'inicio' : row.inicio,
-                            'desenho' : shape,
-                            'linhas' : count,
-                        }
-                    )
+                    # Cada formato do arquivo vira uma linha
+                    for shape, count in dates.items():
 
-            # Tira os formatos de venda do dicionário, porque eles vão para outro DataFrame
-            sales = profile.pop('venda')
+                        dates_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'inicio' : row.inicio,
+                                'desenho' : shape,
+                                'linhas' : count,
+                            }
+                        )
 
-            # Arquivo que falhou não tem formatos de venda
-            if sales is not None:
+                # Tira os formatos de venda do dicionário, porque eles vão para outro DataFrame
+                sales = profile.pop('venda')
 
-                # Cada formato do arquivo vira uma linha
-                for shape, count in sales.items():
+                # Arquivo que falhou não tem formatos de venda
+                if sales is not None:
 
-                    sales_rows.append(
-                        {
-                            'categoria' : row.categoria,
-                            'arquivo' : row.arquivo,
-                            'inicio' : row.inicio,
-                            'desenho' : shape,
-                            'linhas' : count,
-                        }
-                    )
+                    # Cada formato do arquivo vira uma linha
+                    for shape, count in sales.items():
 
-            # Tira os formatos de CNPJ do dicionário, porque eles vão para outro DataFrame
-            cnpj = profile.pop('cnpj')
+                        sales_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'inicio' : row.inicio,
+                                'desenho' : shape,
+                                'linhas' : count,
+                            }
+                        )
 
-            # Arquivo que falhou não tem formatos de CNPJ
-            if cnpj is not None:
+                # Tira os formatos de CNPJ do dicionário, porque eles vão para outro DataFrame
+                cnpj = profile.pop('cnpj')
 
-                # Cada formato do arquivo vira uma linha
-                for shape, count in cnpj.items():
+                # Arquivo que falhou não tem formatos de CNPJ
+                if cnpj is not None:
 
-                    cnpj_rows.append(
-                        {
-                            'categoria' : row.categoria,
-                            'arquivo' : row.arquivo,
-                            'inicio' : row.inicio,
-                            'desenho' : shape,
-                            'linhas' : count,
-                        }
-                    )
+                    # Cada formato do arquivo vira uma linha
+                    for shape, count in cnpj.items():
+
+                        cnpj_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'inicio' : row.inicio,
+                                'desenho' : shape,
+                                'linhas' : count,
+                            }
+                        )
 
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
