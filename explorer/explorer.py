@@ -469,25 +469,25 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             Arquivos que falharam ficam de fora.
 
         dates: Formatos da Data da Coleta, uma linha por arquivo e formato. Colunas:
-            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
             'desenho': Formato da data, com cada dígito trocado por 9
             'linhas': Quantidade de linhas com esse formato
             Arquivos que falharam ficam de fora.
 
         sales: Formatos do Valor de Venda, uma linha por arquivo e formato. Colunas:
-            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
             'desenho': Formato do valor de venda, com cada dígito trocado por 9
             'linhas': Quantidade de linhas com esse formato
             Arquivos que falharam ficam de fora.
 
         cnpj: Formatos do CNPJ da Revenda, uma linha por arquivo e formato. Colunas:
-            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
             'desenho': Formato do CNPJ, com cada dígito trocado por 9
             'linhas': Quantidade de linhas com esse formato
             Arquivos que falharam ficam de fora.
 
         regions: Valores da Regiao - Sigla, uma linha por arquivo e valor. Colunas:
-            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
             'regiao': Valor da Regiao - Sigla, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
@@ -612,6 +612,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             {
                                 'categoria' : row.categoria,
                                 'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
                                 'inicio' : row.inicio,
                                 'desenho' : shape,
                                 'linhas' : count,
@@ -631,6 +632,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             {
                                 'categoria' : row.categoria,
                                 'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
                                 'inicio' : row.inicio,
                                 'desenho' : shape,
                                 'linhas' : count,
@@ -650,6 +652,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             {
                                 'categoria' : row.categoria,
                                 'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
                                 'inicio' : row.inicio,
                                 'desenho' : shape,
                                 'linhas' : count,
@@ -669,6 +672,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             {
                                 'categoria' : row.categoria,
                                 'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
                                 'inicio' : row.inicio,
                                 'regiao' : region,
                                 'linhas' : count,
@@ -822,7 +826,7 @@ def show_dates(dates: pd.DataFrame, reading: pd.DataFrame) -> None:
     # Agrupa as linhas de todos os arquivos pelo formato, como foi feito com os cabeçalhos
     patterns = dates.groupby('desenho').agg(
         linhas=('linhas', 'sum'),
-        arquivos=('arquivo', 'nunique'),
+        arquivos=('caminho', 'nunique'),
         primeiro=('inicio', 'min'),
         ultimo=('inicio', 'max'),
     )
@@ -863,7 +867,7 @@ def show_sales(sales:pd.DataFrame, reading: pd.DataFrame) -> None:
     # Agrupa as linhas de todos os arquivos pelo formato, como foi feito com os cabeçalhos
     patterns = sales.groupby('desenho').agg(
         linhas=('linhas', 'sum'),
-        arquivos=('arquivo', 'nunique'),
+        arquivos=('caminho', 'nunique'),
         primeiro=('inicio', 'min'),
         ultimo=('inicio', 'max'),
     )
@@ -891,7 +895,7 @@ def show_cnpj(cnpj: pd.DataFrame, reading: pd.DataFrame) -> None:
     # Agrupa as linhas de todos os arquivos pelo formato, como foi feito com os cabeçalhos
     patterns = cnpj.groupby('desenho').agg(
         linhas=('linhas', 'sum'),
-        arquivos=('arquivo', 'nunique'),
+        arquivos=('caminho', 'nunique'),
         primeiro=('inicio', 'min'),
         ultimo=('inicio', 'max'),
     )
@@ -921,7 +925,7 @@ def show_region(regions:pd.DataFrame) -> None:
     # Agrupa as linhas de todos os arquivos pelo valor da região, como foi feito com os desenhos
     found = regions.groupby('regiao').agg(
         linhas = ('linhas', 'sum'),
-        arquivos=('arquivo', 'nunique'),
+        arquivos=('caminho', 'nunique'),
     )
 
     REPORT.table(found)

@@ -77,11 +77,11 @@ Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         42 | 24280712 |            9114 | 20.85 GB  |       63.2 |
-| Etanol Hidratado + Gasolina C    |         33 |  2672411 |               0 | 2.26 GB   |        8.0 |
-| GLP P13                          |         50 |  6047989 |               0 | 5.12 GB   |       19.7 |
-| Óleo Diesel (S-500 e S-10) + GNV |         57 |  2133588 |            1477 | 1.81 GB   |        6.8 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       97.8 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       66.5 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        7.5 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.7 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.5 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       98.2 |
 
 Total de linhas: 35,134,700
 
@@ -89,12 +89,12 @@ Linhas totalmente vazias: 10,591 nos arquivos:
 
 | categoria                        | arquivo                 |   linhas_vazias |
 |:---------------------------------|:------------------------|----------------:|
-| Combustíveis automotivos         | 2° semestre de 2023.csv |            9114 |
-| Óleo Diesel (S-500 e S-10) + GNV | Novembro de 2023.csv    |            1477 |
+| Combustíveis automotivos         | 1º semestre de 2025.csv |            9114 |
+| Óleo Diesel (S-500 e S-10) + GNV | Janeiro de 2023.csv     |            1477 |
 
-Memória / tamanho em disco: média de 7.0x (de 1.2x a 43.9x)
+Memória / tamanho em disco: média de 5.4x (de 5.2x a 5.8x)
 
-Maior arquivo em memória: Combustíveis automotivos / 2º semestre de 2005.csv (121.86 MB em disco, 810.24 MB em memória)
+Maior arquivo em memória: Combustíveis automotivos / 2º semestre de 2004.csv (150.79 MB em disco, 810.24 MB em memória)
 
 Histórico inteiro em memória: 30.04 GB
 
@@ -110,14 +110,14 @@ Porcentagem de valores ausentes (campo vazio ou só com espaços), por categoria
 | Revenda           |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | CNPJ da Revenda   |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | Nome da Rua       |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
-| Numero Rua        |                        0.1 |                             0.0 |       0.0 |                                0.1 |     0.1 |
-| Complemento       |                       74.5 |                            77.9 |      80.5 |                               75.6 |    75.9 |
-| Bairro            |                        0.4 |                             0.2 |       2.0 |                                0.2 |     0.6 |
+| Numero Rua        |                        0.1 |                             0.0 |       0.0 |                                0.2 |     0.1 |
+| Complemento       |                       74.7 |                            78.0 |      80.0 |                               75.4 |    75.9 |
+| Bairro            |                        0.4 |                             0.2 |       1.9 |                                0.3 |     0.6 |
 | Cep               |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | Produto           |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | Data da Coleta    |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | Valor de Venda    |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
-| Valor de Compra   |                       56.8 |                           100.0 |      74.7 |                               90.4 |    65.2 |
+| Valor de Compra   |                       58.8 |                           100.0 |      72.6 |                              100.0 |    65.2 |
 | Unidade de Medida |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 | Bandeira          |                        0.0 |                             0.0 |       0.0 |                                0.1 |     0.0 |
 
@@ -131,7 +131,7 @@ Formatos encontrados (cada dígito trocado por 9):
 
 | desenho    |   linhas |   arquivos | primeiro   | ultimo   |
 |:-----------|---------:|-----------:|:-----------|:---------|
-| 99/99/9999 | 35124109 |         84 | 2004-01    | 2026-10  |
+| 99/99/9999 | 35124109 |        182 | 2004-01    | 2026-10  |
 
 Arquivos com mais de um formato: nenhum
 
@@ -143,18 +143,18 @@ Formatos encontrados (cada dígito trocado por 9):
 
 | desenho   |   linhas |   arquivos | primeiro   | ultimo   |
 |:----------|---------:|-----------:|:-----------|:---------|
-| 9,99      | 16190239 |         75 | 2004-01    | 2026-10  |
-| 9,999     | 11864137 |         36 | 2005-01    | 2025-07  |
-| 99        |  5279839 |         40 | 2004-07    | 2026-01  |
-| 9,9       |   673561 |         66 | 2004-01    | 2026-10  |
-| 999       |   456480 |         15 | 2004-07    | 2026-01  |
-| 99,99     |   234097 |         41 | 2004-07    | 2026-02  |
-| 99,9      |   231615 |         40 | 2004-07    | 2026-01  |
-| 999,99    |   129025 |         13 | 2005-07    | 2026-02  |
-| 9         |    50169 |         66 | 2004-01    | 2026-10  |
-| 999,9     |    14365 |         10 | 2006-07    | 2026-01  |
-| 99,999    |      568 |         16 | 2004-07    | 2026-01  |
-| 9,9999    |       14 |          4 | 2005-01    | 2006-07  |
+| 9,99      | 16190239 |        137 | 2004-01    | 2026-10  |
+| 9,999     | 11864137 |         37 | 2004-01    | 2022-07  |
+| 99        |  5279839 |         43 | 2004-01    | 2025-07  |
+| 9,9       |   673561 |         84 | 2004-01    | 2025-07  |
+| 999       |   456480 |         17 | 2017-01    | 2025-07  |
+| 99,99     |   234097 |         45 | 2004-01    | 2026-01  |
+| 99,9      |   231615 |         43 | 2004-01    | 2025-07  |
+| 999,99    |   129025 |         14 | 2018-01    | 2026-01  |
+| 9         |    50169 |         84 | 2004-01    | 2025-07  |
+| 999,9     |    14365 |         11 | 2018-07    | 2025-07  |
+| 99,999    |      568 |         17 | 2005-07    | 2021-01  |
+| 9,9999    |       14 |          4 | 2004-01    | 2005-07  |
 
 Valores que falham na conversão para número (vírgula trocada por ponto): 0
 
@@ -164,7 +164,19 @@ Formatos encontrados (cada dígito trocado por 9):
 
 | desenho            |   linhas |   arquivos | primeiro   | ultimo   |
 |:-------------------|---------:|-----------:|:-----------|:---------|
-| 99.999.999/9999-99 | 34686478 |         84 | 2004-01    | 2026-10  |
-| 99999999999999     |   437631 |          2 | 2024-12    | 2025-01  |
+| 99.999.999/9999-99 | 34686478 |        180 | 2004-01    | 2026-10  |
+| 99999999999999     |   437631 |          2 | 2025-07    | 2025-07  |
 
 CNPJs que não têm 14 dígitos depois de tirar a pontuação: 0
+
+## =================================== REGIÕES ====================================
+
+Regiões encontradas na exploração.
+
+| regiao   |   linhas |   arquivos |
+|:---------|---------:|-----------:|
+| CO       |  2956473 |        182 |
+| N        |  2329190 |        182 |
+| NE       |  6519815 |        182 |
+| S        |  6272058 |        182 |
+| SE       | 17046573 |        182 |
