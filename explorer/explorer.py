@@ -440,14 +440,14 @@ def show_format(inventory: pd.DataFrame) -> None:
 
 # region Leitura de todos os arquivos
 
-def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Lê cada arquivo uma vez e junta as medições de todos.
 
     Args:
         inventory: Inventário de arquivos
 
     Returns:
-        Tupla com cinco DataFrames:
+        Tupla com seis DataFrames:
 
             reading: Medições da leitura. Colunas:
                 'categoria': Nome da subpasta onde o arquivo está
@@ -485,6 +485,12 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             'desenho': Formato do CNPJ, com cada dígito trocado por 9
             'linhas': Quantidade de linhas com esse formato
             Arquivos que falharam ficam de fora.
+
+        regions: Valores da Regiao - Sigla, uma linha por arquivo e valor. Colunas:
+            'categoria', 'arquivo', 'inicio': Identificação do arquivo
+            'regiao': Valor da Regiao - Sigla, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse valor
+            Arquivos que falharam ficam de fora.
     """
 
     # region Variáveis de processamento paralelo
@@ -519,6 +525,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
 
     # Formatos de CNPJ, uma linha por arquivo e formato
     cnpj_rows = []
+
+    # Regiões encontradas
+    regions_rows = []
 
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
@@ -647,6 +656,25 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             }
                         )
 
+                # Tira as regiões encontradas do dicionário, porque elas vão para outro DataFrame
+                regions = profile.pop('regioes')
+
+                # Arquivo que falhou não tem regiões
+                if regions is not None:
+
+                    # Cada valor de região do arquivo vira uma linha
+                    for region, count in regions.items():
+                    
+                        regions_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'inicio' : row.inicio,
+                                'regiao' : region,
+                                'linhas' : count,
+                            }
+                        )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -669,8 +697,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
     dates = pd.DataFrame(dates_rows)
     sales = pd.DataFrame(sales_rows)
     cnpj = pd.DataFrame(cnpj_rows)
+    regions = pd.DataFrame(regions_rows)
 
-    return reading, nulls, dates, sales, cnpj
+    return reading, nulls, dates, sales, cnpj, regions
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -882,6 +911,21 @@ def show_cnpj(cnpj: pd.DataFrame, reading: pd.DataFrame) -> None:
 
     REPORT.line(f"CNPJs que não têm 14 dígitos depois de tirar a pontuação: {failures:,}")
 
+def show_region(regions:pd.DataFrame) -> None:
+    """Imprime os valores da Regiao - Sigla e quantas linhas cada um tem."""
+
+    REPORT.title("REGIÕES")
+
+    REPORT.line("Regiões encontradas na exploração.")
+
+    # Agrupa as linhas de todos os arquivos pelo valor da região, como foi feito com os desenhos
+    found = regions.groupby('regiao').agg(
+        linhas = ('linhas', 'sum'),
+        arquivos=('arquivo', 'nunique'),
+    )
+
+    REPORT.table(found)
+
 # endregion
 
 # region Função principal
@@ -901,7 +945,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -917,6 +961,9 @@ def main():
 
     # Formatos do CNPJ da Revenda
     show_cnpj(cnpj, reading)
+
+    # Valores da Regiao - Sigla
+    show_region(regions)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

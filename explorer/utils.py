@@ -291,6 +291,18 @@ def count_digit_length_failures(column: pd.Series, length: int) -> int:
     # Falha: o texto estava preenchido e mesmo assim não tem a quantidade de dígitos esperada
     return int((column.notna() & wrong_length).sum())
 
+def find_regions(column:pd.Series) -> dict:
+    """Conta as linhas de cada valor da coluna de região, como está escrito no arquivo.
+
+    Args:
+        column: Coluna Regiao - Sigla, lida como texto
+
+    Returns:
+        Dict com cada valor encontrado e a quantidade de linhas. Campos vazios ficam de fora.
+    """
+
+    return column.value_counts().to_dict()
+
 def profile_file(path) -> dict:
     """Lê um arquivo uma vez e devolve tudo o que a exploração mede nele.
 
@@ -317,6 +329,7 @@ def profile_file(path) -> dict:
             'venda_falhas': Quantidade de valores de venda que não convertem para número. \n
             'cnpj': Dict com cada formato do CNPJ da Revenda e a quantidade de linhas. \n
             'cnpj_falhas': Quantidade de CNPJs que não têm 14 dígitos. \n
+            'regioes': Dict com cada valor da Regiao - Sigla e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -346,6 +359,7 @@ def profile_file(path) -> dict:
             'venda_falhas' : None,
             'cnpj' : None,
             'cnpj_falhas' : None,
+            'regioes' : None,
             'erro': str(e)
             }
 
@@ -391,6 +405,9 @@ def profile_file(path) -> dict:
     # CNPJs que não têm 14 dígitos depois de tirar a pontuação
     cnpj_failures = count_digit_length_failures(df['CNPJ da Revenda'], 14)
 
+    # Valores da Regiao - Sigla encontrados no arquivo, com a quantidade de linhas de cada um
+    regions = find_regions(df['Regiao - Sigla'])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -403,6 +420,7 @@ def profile_file(path) -> dict:
         'venda_falhas' : sale_value_failures,
         'cnpj' : cnpj_shapes,
         'cnpj_falhas' : cnpj_failures,
+        'regioes' : regions,
         'erro': None
         }
 
