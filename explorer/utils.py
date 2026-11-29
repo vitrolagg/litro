@@ -291,11 +291,11 @@ def count_digit_length_failures(column: pd.Series, length: int) -> int:
     # Falha: o texto estava preenchido e mesmo assim não tem a quantidade de dígitos esperada
     return int((column.notna() & wrong_length).sum())
 
-def find_regions(column:pd.Series) -> dict:
-    """Conta as linhas de cada valor da coluna de região, como está escrito no arquivo.
+def find_values(column:pd.Series) -> dict:
+    """Conta as linhas de cada valor da coluna de um DataFrame, como está escrito no arquivo.
 
     Args:
-        column: Coluna Regiao - Sigla, lida como texto
+        column: Coluna com os valores, como texto.
 
     Returns:
         Dict com cada valor encontrado e a quantidade de linhas. Campos vazios ficam de fora.
@@ -330,6 +330,7 @@ def profile_file(path) -> dict:
             'cnpj': Dict com cada formato do CNPJ da Revenda e a quantidade de linhas. \n
             'cnpj_falhas': Quantidade de CNPJs que não têm 14 dígitos. \n
             'regioes': Dict com cada valor da Regiao - Sigla e a quantidade de linhas. \n
+            'ufs': Dict com cada valor da UF - Sigla e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -360,6 +361,7 @@ def profile_file(path) -> dict:
             'cnpj' : None,
             'cnpj_falhas' : None,
             'regioes' : None,
+            'ufs' : None,
             'erro': str(e)
             }
 
@@ -406,7 +408,10 @@ def profile_file(path) -> dict:
     cnpj_failures = count_digit_length_failures(df['CNPJ da Revenda'], 14)
 
     # Valores da Regiao - Sigla encontrados no arquivo, com a quantidade de linhas de cada um
-    regions = find_regions(df['Regiao - Sigla'])
+    regions = find_values(df['Regiao - Sigla'])
+
+    # Valores de UFs encontrados no arquivo, com a quantidade de linhas de cada um
+    ufs = find_values(df['Estado - Sigla'])
 
     return {
         'segundos': seconds, 
@@ -420,6 +425,7 @@ def profile_file(path) -> dict:
         'venda_falhas' : sale_value_failures,
         'cnpj' : cnpj_shapes,
         'cnpj_falhas' : cnpj_failures,
+        'ufs' : ufs,
         'regioes' : regions,
         'erro': None
         }

@@ -529,6 +529,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
     # Regiões encontradas
     regions_rows = []
 
+    # UFs encontradas
+    ufs_rows = []
+
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
 
@@ -679,6 +682,26 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             }
                         )
 
+                # Tira as UFs encontradas do dicionário
+                ufs = profile.pop('ufs')
+
+                # Arquivo que falhou não tem UFs
+                if ufs is not None:
+
+                    # Cada valor de UF do arquivo vira uma linha
+                    for uf, count in ufs.items():
+                    
+                        ufs_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'uf' : uf,
+                                'linhas' : count,
+                            }
+                        )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -702,8 +725,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
     sales = pd.DataFrame(sales_rows)
     cnpj = pd.DataFrame(cnpj_rows)
     regions = pd.DataFrame(regions_rows)
+    ufs = pd.DataFrame(ufs_rows)
 
-    return reading, nulls, dates, sales, cnpj, regions
+    return reading, nulls, dates, sales, cnpj, regions, ufs
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -930,6 +954,21 @@ def show_region(regions:pd.DataFrame) -> None:
 
     REPORT.table(found)
 
+def show_ufs(ufs:pd.DataFrame) -> None:
+    """Imprime os valores da UF e quantas linhas cada um tem."""
+
+    REPORT.title("ESTADOS")
+
+    REPORT.line("UFs encontradas na exploração.")
+
+    # Agrupa as linhas de todos os arquivos pelo valor da UF, como foi feito com os desenhos
+    found = ufs.groupby('uf').agg(
+        linhas = ('linhas', 'sum'),
+        arquivos=('caminho', 'nunique'),
+    )
+
+    REPORT.table(found)
+
 # endregion
 
 # region Função principal
@@ -949,7 +988,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -966,8 +1005,11 @@ def main():
     # Formatos do CNPJ da Revenda
     show_cnpj(cnpj, reading)
 
-    # Valores da Regiao - Sigla
+    # Valores da Regiao
     show_region(regions)
+
+    # Valores da UF
+    show_ufs(ufs)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)
