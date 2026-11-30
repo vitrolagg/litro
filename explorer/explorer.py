@@ -440,7 +440,7 @@ def show_format(inventory: pd.DataFrame) -> None:
 
 # region Leitura de todos os arquivos
 
-def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     """Lê cada arquivo uma vez e junta as medições de todos.
 
     Args:
@@ -491,6 +491,19 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
             'regiao': Valor da Regiao - Sigla, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
+
+        ufs: Valores da Estado - Sigla, uma linha por arquivo e valor. Colunas:
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
+            'uf': Valor da Estado - Sigla, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse valor
+            Arquivos que falharam ficam de fora.
+
+        cities: Pares UF + município, uma linha por arquivo e par. Colunas:
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
+            'uf': Valor da Estado - Sigla, como está escrito no arquivo
+            'municipio': Valor do Municipio, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse par
+            Arquivos que falharam ficam de fora.
     """
 
     # region Variáveis de processamento paralelo
@@ -531,6 +544,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
 
     # UFs encontradas
     ufs_rows = []
+
+    # Pares UF + município encontrados
+    cities_rows = []
 
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
@@ -702,6 +718,27 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
                             }
                         )
 
+                # Tira os pares UF + município do dicionário
+                cities = profile.pop('municipios')
+
+                # Arquivo que falhou não tem municípios
+                if cities is not None:
+
+                    # Cada par do arquivo vira uma linha. A chave do dict é a tupla (uf, municipio)
+                    for (uf, city), count in cities.items():
+
+                        cities_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'uf' : uf,
+                                'municipio' : city,
+                                'linhas' : count,
+                            }
+                        )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -726,8 +763,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, 
     cnpj = pd.DataFrame(cnpj_rows)
     regions = pd.DataFrame(regions_rows)
     ufs = pd.DataFrame(ufs_rows)
+    cities = pd.DataFrame(cities_rows)
 
-    return reading, nulls, dates, sales, cnpj, regions, ufs
+    return reading, nulls, dates, sales, cnpj, regions, ufs, cities
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -969,6 +1007,70 @@ def show_ufs(ufs:pd.DataFrame) -> None:
 
     REPORT.table(found)
 
+def remove_accents(column: pd.Series) -> pd.Series:
+    """Tira os acentos de uma coluna de texto.
+
+    O NFKD separa a letra do acento ('Â' vira 'A' + '^'). O encode para ASCII com
+    errors='ignore' descarta o que não existe no ASCII, e o decode volta os bytes para texto.
+
+    Atenção: além dos acentos, o encode também apaga qualquer outro caractere fora do
+    ASCII, como o apóstrofo curvo (’) e o º.
+    """
+
+    return column.str.normalize('NFKD').str.encode('ascii', errors='ignore').str.decode('ascii')
+
+def show_cities(cities: pd.DataFrame) -> None:
+    """Imprime quantas linhas o strip + upper altera, os municípios com mais de uma grafia
+    na mesma UF e os nomes de município que existem em mais de uma UF."""
+
+    REPORT.title("MUNICÍPIOS")
+
+    # Soma as linhas de cada par em todos os arquivos. Um par que aparece em vários arquivos vira uma linha só
+    pairs = cities.groupby(['uf', 'municipio'], as_index=False).agg(
+        linhas=('linhas', 'sum'),
+        arquivos=('caminho', 'nunique'),
+    )
+
+    # Nome sem espaço sobrando e em maiúsculas
+    pairs['padrao'] = pairs['municipio'].str.strip().str.upper()
+
+    # Nome padronizado e sem acento: a chave usada para comparar
+    pairs['sem_acento'] = remove_accents(pairs['padrao'])
+
+    # Linhas alteradas pelo strip + upper. Soma a coluna linhas, porque cada par representa muitas linhas
+    changed = int(pairs.loc[pairs['padrao'] != pairs['municipio'], 'linhas'].sum())
+
+    REPORT.line(f"Pares UF + município como estão escritos: {len(pairs):,}")
+    REPORT.line(f"Pares depois do strip + upper: {pairs[['uf', 'padrao']].drop_duplicates().shape[0]:,}")
+    REPORT.line(f"Pares depois do strip + upper + tirar acento: {pairs[['uf', 'sem_acento']].drop_duplicates().shape[0]:,}")
+    REPORT.line(f"Linhas alteradas pelo strip + upper: {changed:,} de {int(pairs['linhas'].sum()):,}")
+    REPORT.line()
+
+    # Grafias diferentes (depois do strip + upper) com a mesma chave sem acento, na mesma UF
+    spellings = pairs.groupby(['uf', 'sem_acento', 'padrao'], as_index=False)['linhas'].sum()
+
+    # Quantas grafias cada chave tem
+    spellings['grafias'] = spellings.groupby(['uf', 'sem_acento'])['padrao'].transform('nunique')
+
+    # Só as chaves com mais de uma grafia
+    variants = spellings[spellings['grafias'] > 1].drop(columns='grafias')
+
+    REPORT.line(f"Municípios com mais de uma grafia na mesma UF (mesmo nome sem acento): {variants[['uf', 'sem_acento']].drop_duplicates().shape[0]:,}")
+    REPORT.table(variants, index=False)
+
+    # Em quantas UFs diferentes cada nome sem acento aparece
+    ufs_per_name = pairs.groupby('sem_acento')['uf'].agg(
+        ufs='nunique',
+        lista=lambda ufs: ', '.join(sorted(ufs.unique())),
+    )
+
+    # Só os nomes que existem em mais de uma UF, do que aparece em mais UFs para o que aparece em menos
+    repeated = ufs_per_name[ufs_per_name['ufs'] > 1].sort_values('ufs', ascending=False)
+
+    REPORT.line(f"Nomes de município (sem acento) que existem em mais de uma UF: {len(repeated):,}")
+    REPORT.line("Os 10 que aparecem em mais UFs:")
+    REPORT.table(repeated.head(10))
+
 # endregion
 
 # region Função principal
@@ -988,7 +1090,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions, ufs = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs, cities = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -1010,6 +1112,9 @@ def main():
 
     # Valores da UF
     show_ufs(ufs)
+
+    # Grafias e nomes repetidos dos municípios
+    show_cities(cities)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

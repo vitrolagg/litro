@@ -291,17 +291,21 @@ def count_digit_length_failures(column: pd.Series, length: int) -> int:
     # Falha: o texto estava preenchido e mesmo assim não tem a quantidade de dígitos esperada
     return int((column.notna() & wrong_length).sum())
 
-def find_values(column:pd.Series) -> dict:
+def find_values(value: pd.Series | pd.DataFrame) -> dict:
     """Conta as linhas de cada valor da coluna de um DataFrame, como está escrito no arquivo.
 
+    Também aceita mais de uma coluna (um DataFrame). Nesse caso, conta cada combinação de valores.
+
     Args:
-        column: Coluna com os valores, como texto.
+        value: Coluna com os valores, como texto, ou DataFrame com as colunas a combinar.
+        value: Coluna com os valores como texto, ou DataFrame com as colunas a combinar
 
     Returns:
         Dict com cada valor encontrado e a quantidade de linhas. Campos vazios ficam de fora.
+        Com mais de uma coluna, a chave é uma tupla, ex.: ('GO', 'GOIÂNIA').
     """
 
-    return column.value_counts().to_dict()
+    return value.value_counts().to_dict()
 
 def profile_file(path) -> dict:
     """Lê um arquivo uma vez e devolve tudo o que a exploração mede nele.
@@ -331,6 +335,7 @@ def profile_file(path) -> dict:
             'cnpj_falhas': Quantidade de CNPJs que não têm 14 dígitos. \n
             'regioes': Dict com cada valor da Regiao - Sigla e a quantidade de linhas. \n
             'ufs': Dict com cada valor da UF - Sigla e a quantidade de linhas. \n
+            'municipios': Dict com cada par (Estado - Sigla, Municipio) e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -362,6 +367,7 @@ def profile_file(path) -> dict:
             'cnpj_falhas' : None,
             'regioes' : None,
             'ufs' : None,
+            'municipios' : None,
             'erro': str(e)
             }
 
@@ -413,6 +419,9 @@ def profile_file(path) -> dict:
     # Valores de UFs encontrados no arquivo, com a quantidade de linhas de cada um
     ufs = find_values(df['Estado - Sigla'])
 
+    # Pares UF + município encontrados no arquivo, como estão escritos e com a quantidade de linhas de cada um
+    cities = find_values(df[['Estado - Sigla', 'Municipio']])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -427,6 +436,7 @@ def profile_file(path) -> dict:
         'cnpj_falhas' : cnpj_failures,
         'ufs' : ufs,
         'regioes' : regions,
+        'municipios' : cities,
         'erro': None
         }
 

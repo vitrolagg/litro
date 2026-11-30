@@ -77,11 +77,11 @@ Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       67.5 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       12.7 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.9 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.4 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      104.5 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       65.8 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        7.5 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.4 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.3 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       97.1 |
 
 Total de linhas: 35,134,700
 
@@ -214,3 +214,31 @@ UFs encontradas na exploração.
 | SE   |   238849 |        182 |
 | SP   |  9639735 |        182 |
 | TO   |   311365 |        182 |
+
+## ================================== MUNICÍPIOS ==================================
+
+Pares UF + município como estão escritos: 901
+
+Pares depois do strip + upper: 901
+
+Pares depois do strip + upper + tirar acento: 901
+
+Linhas alteradas pelo strip + upper: 0 de 35,124,109
+
+Municípios com mais de uma grafia na mesma UF (mesmo nome sem acento): 0
+
+| uf   | sem_acento   | padrao   | linhas   |
+|------|--------------|----------|----------|
+
+Nomes de município (sem acento) que existem em mais de uma UF: 6
+
+Os 10 que aparecem em mais UFs:
+
+| sem_acento              |   ufs | lista   |
+|:------------------------|------:|:--------|
+| CACHOEIRINHA            |     2 | PE, RS  |
+| CASCAVEL                |     2 | CE, PR  |
+| CRUZEIRO DO SUL         |     2 | AC, RS  |
+| ITABAIANA               |     2 | PB, SE  |
+| SAO GONCALO DO AMARANTE |     2 | CE, RN  |
+| VALENCA                 |     2 | BA, RJ  |
