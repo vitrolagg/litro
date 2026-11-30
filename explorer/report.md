@@ -77,11 +77,11 @@ Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       65.8 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        7.5 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.4 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.3 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |       97.1 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       77.9 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        8.7 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.6 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.4 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      110.5 |
 
 Total de linhas: 35,134,700
 
@@ -242,3 +242,18 @@ Os 10 que aparecem em mais UFs:
 | ITABAIANA               |     2 | PB, SE  |
 | SAO GONCALO DO AMARANTE |     2 | CE, RN  |
 | VALENCA                 |     2 | BA, RJ  |
+
+## =================================== PRODUTOS ===================================
+
+Produtos encontrados na exploração.
+
+| produto            |   linhas |   arquivos |
+|:-------------------|---------:|-----------:|
+| DIESEL             |  6116612 |         91 |
+| DIESEL S10         |  3095832 |         74 |
+| DIESEL S50         |    44495 |          2 |
+| ETANOL             |  8262234 |         91 |
+| GASOLINA           |  9067876 |         91 |
+| GASOLINA ADITIVADA |  1625953 |         58 |
+| GLP                |  6345989 |         45 |
+| GNV                |   565118 |         91 |

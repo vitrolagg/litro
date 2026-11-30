@@ -504,6 +504,12 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
             'municipio': Valor do Municipio, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse par
             Arquivos que falharam ficam de fora.
+
+        product: Valores da Coluna Produto, uma linha por arquivo e valor. Colunas:
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
+            'produto': Valor da Coluna Produto, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse valor
+            Arquivos que falharam ficam de fora.
     """
 
     # region Variáveis de processamento paralelo
@@ -547,6 +553,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
 
     # Pares UF + município encontrados
     cities_rows = []
+
+    # Produtos encontrados
+    product_rows = []
 
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
@@ -739,6 +748,27 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
                             }
                         )
 
+                # Tira os produtos do dicionário
+                product = profile.pop('produto')
+
+                # Arquivo que falhou não tem produtos
+                if product is not None:
+
+                    # Cada produto do arquivo vira uma linha
+                    for prod, count in product.items():
+
+                        product_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'produto' : prod,
+                                'linhas' : count,
+                            }
+                        )
+
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -764,8 +794,8 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     regions = pd.DataFrame(regions_rows)
     ufs = pd.DataFrame(ufs_rows)
     cities = pd.DataFrame(cities_rows)
-
-    return reading, nulls, dates, sales, cnpj, regions, ufs, cities
+    product = pd.DataFrame(product_rows)
+    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -1071,6 +1101,20 @@ def show_cities(cities: pd.DataFrame) -> None:
     REPORT.line("Os 10 que aparecem em mais UFs:")
     REPORT.table(repeated.head(10))
 
+def show_products(products:pd.DataFrame) -> None:
+
+    REPORT.title("PRODUTOS")
+
+    REPORT.line("Produtos encontrados na exploração.")
+
+    # Agrupa as linhas de todos os arquivos pelo valor do produto, como foi feito com os desenhos
+    found = products.groupby('produto').agg(
+        linhas = ('linhas', 'sum'),
+        arquivos=('caminho', 'nunique'),
+    )
+    
+    REPORT.table(found)
+
 # endregion
 
 # region Função principal
@@ -1090,7 +1134,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions, ufs, cities = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -1115,6 +1159,9 @@ def main():
 
     # Grafias e nomes repetidos dos municípios
     show_cities(cities)
+
+    # Produtos encontrados
+    show_products(products)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

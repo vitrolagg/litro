@@ -336,6 +336,7 @@ def profile_file(path) -> dict:
             'regioes': Dict com cada valor da Regiao - Sigla e a quantidade de linhas. \n
             'ufs': Dict com cada valor da UF - Sigla e a quantidade de linhas. \n
             'municipios': Dict com cada par (Estado - Sigla, Municipio) e a quantidade de linhas. \n
+            'produto': Dict com cada valor da Coluna Produto e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -368,6 +369,7 @@ def profile_file(path) -> dict:
             'regioes' : None,
             'ufs' : None,
             'municipios' : None,
+            'produto' : None,
             'erro': str(e)
             }
 
@@ -422,6 +424,9 @@ def profile_file(path) -> dict:
     # Pares UF + município encontrados no arquivo, como estão escritos e com a quantidade de linhas de cada um
     cities = find_values(df[['Estado - Sigla', 'Municipio']])
 
+    # Valores de produto encontrados no arquivo.
+    product = find_values(df['Produto'])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -437,6 +442,7 @@ def profile_file(path) -> dict:
         'ufs' : ufs,
         'regioes' : regions,
         'municipios' : cities,
+        'produto' : product,
         'erro': None
         }
 
