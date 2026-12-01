@@ -318,6 +318,29 @@ def find_values(value: pd.Series | pd.DataFrame) -> dict:
 
     return value.value_counts().to_dict()
 
+def count_error_pricing(price: pd.Series, product: pd.Series) -> dict:
+    """Conta, por produto, os preços que convertem mas não fazem sentido: zero ou negativo.
+
+    Preço que não converte (NaN) fica de fora, porque já foi contado em venda_falhas.
+    Preço vazio também fica de fora, porque já foi contado nos nulos.
+
+    Args:
+        price: Coluna Valor de Venda, como texto.
+        product: Coluna Produto, como texto.
+
+    Returns:
+        Dict com cada produto e a quantidade de preços inválidos. Produto sem erro não aparece.
+    """
+
+    # Troca a vírgula decimal por ponto e converte. O que não for número vira NaN
+    numbers = pd.to_numeric(price.str.replace(',', '.', regex=False), errors='coerce')
+
+    # True onde o preço converteu e é zero ou negativo
+    invalid = numbers.notna() & (numbers <= 0)
+
+    # Pega o produto só das linhas inválidas e conta cada um
+    return product[invalid].value_counts().to_dict()
+
 def profile_file(path) -> dict:
     """Lê um arquivo uma vez e devolve tudo o que a exploração mede nele.
 
@@ -350,6 +373,7 @@ def profile_file(path) -> dict:
             'produto': Dict com cada valor da coluna Produto e a quantidade de linhas. \n
             'medida': Dict com cada valor da coluna Unidade de Medida e a quantidade de linhas. \n
             'bandeira': Dict com cada valor da coluna Bandeira e a quantidade de linhas. \n
+            'preco_errado': Quantidade de preços que convertem mas não fazem sentido, como 0 ou negativo. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -385,6 +409,7 @@ def profile_file(path) -> dict:
             'produto' : None,
             'medida' : None,
             'bandeira' : None,
+            'preco_errado' : None,
             'erro': str(e)
             }
 
@@ -445,7 +470,11 @@ def profile_file(path) -> dict:
     # Unidades de medida encontradas no arquivo
     measurement = find_values(df['Unidade de Medida'])
 
+    # Valores de bandeira encontrados no arquivo
     brand = find_values(df['Bandeira'])
+
+    # Quantidade de preços que convertem mas não fazem sentido
+    princing_errors = count_error_pricing(df['Valor de Venda'], df['Produto'])
 
     return {
         'segundos': seconds, 
@@ -465,6 +494,7 @@ def profile_file(path) -> dict:
         'produto' : product,
         'medida' : measurement,
         'bandeira' : brand,
+        'preco_errado' : princing_errors,
         'erro': None
         }
 

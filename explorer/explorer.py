@@ -517,6 +517,12 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
             'medida': Valor da coluna Unidade de Medida, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
+
+        brands: Valores da coluna Bandeira, uma linha por arquivo e valor. Colunas:
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
+            'bandeira': Valor da coluna Bandeira, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse valor
+            Arquivos que falharam ficam de fora.
     """
 
     # region Variáveis de processamento paralelo
@@ -569,6 +575,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
 
     # Bandeiras encontradas
     brand_rows = []
+
+    # Quantidade de preços que convertem mas não fazem sentido
+    pricin_errors_rows = []
 
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
@@ -821,6 +830,26 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
                             }
                         )
 
+                # Tira os preços que não fazem sentido do dicionário
+                pricing_errors = profile.pop('preco_errado')
+
+                # Arquivo que falhou não tem preços errados
+                if pricing_errors is not None:
+
+                    # Cada produto com preço errado no arquivo vira uma linha
+                    for prod, count in pricing_errors.items():
+
+                        pricin_errors_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'produto' : prod,
+                                'linhas' : count,
+                            }
+                        )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -849,8 +878,13 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     product = pd.DataFrame(product_rows)
     measurements = pd.DataFrame(measurement_rows)
     brands = pd.DataFrame(brand_rows)
+    # As colunas declaradas garantem a tabela mesmo se nenhum arquivo tiver preço inválido
+    pricing_errors = pd.DataFrame(
+        pricin_errors_rows,
+        columns=['categoria', 'arquivo', 'caminho', 'inicio', 'produto', 'linhas']
+    )
 
-    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product, measurements, brands
+    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product, measurements, brands, pricing_errors
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -1227,6 +1261,27 @@ def show_brands(brands:pd.DataFrame) -> None:
 
     REPORT.table(pairs, index=False)
 
+def show_pricing_errors(pricing_errors: pd.DataFrame) -> None:
+    """Imprime, por produto, quantos preços convertem mas são zero ou negativos."""
+
+    REPORT.title("PREÇOS INVÁLIDOS")
+
+    # Soma as linhas de todos os arquivos por produto
+    found = pricing_errors.groupby('produto').agg(
+        linhas=('linhas', 'sum'),
+        arquivos=('caminho', 'nunique'),
+    )
+
+    # Do produto com mais erros para o com menos
+    found = found.sort_values('linhas', ascending=False)
+
+    REPORT.line(f"Preços que convertem mas são zero ou negativos: {int(found['linhas'].sum()):,}")
+
+    # Só mostra a tabela se algum produto tiver preço inválido
+    if not found.empty:
+
+        REPORT.table(found)
+
 # endregion
 
 # region Função principal
@@ -1246,7 +1301,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products, measurements, brands = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products, measurements, brands, pricing_errors = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -1280,6 +1335,9 @@ def main():
 
     # Bandeiras encontradas
     show_brands(brands)
+
+    # Preços que convertem mas são zero ou negativos
+    show_pricing_errors(pricing_errors)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

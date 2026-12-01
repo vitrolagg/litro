@@ -77,11 +77,11 @@ Totais por categoria (memória = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       73.3 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       14.3 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       27.8 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        4.9 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      120.3 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       69.1 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       14.2 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       26.0 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.3 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      112.5 |
 
 Total de linhas: 35,134,700
 
@@ -292,3 +292,7 @@ Pares em que todas as palavras de uma bandeira estão na outra: 11
 | RAIZEN       | RAÍZEN TARUMÃ        |       3286673 |              1524 |
 | SUPERGASBRAS | SUPERGASBRAS ENERGIA |            77 |            185776 |
 | VIBRA        | VIBRA ENERGIA        |       1144740 |            553044 |
+
+## =============================== PREÇOS INVÁLIDOS ===============================
+
+Preços que convertem mas são zero ou negativos: 0
