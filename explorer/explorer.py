@@ -145,7 +145,7 @@ def build_inventory(path):
         # Se a busca encontrar o padrão
         if m is not None:
 
-            # Semestre de refência do arquivo
+            # Semestre de referência do arquivo
             semester = int(m.group(1))
 
             # Ano de referência do arquivo
@@ -215,8 +215,8 @@ def identify_gaps(inventory: pd.DataFrame) -> pd.DataFrame:
     """Identifica lacunas no inventário.
 
     Checa períodos faltando em cada categoria.
-    Não cobre períodos repetidos. As pontas não são verificadas então,
-    se faltar o primeiro ou o último período nada acontece.
+    Não cobre períodos repetidos. As pontas não são verificadas, então,
+    se faltar o primeiro ou o último período, nada acontece.
     Presume que cada categoria tem o mesmo tipo em todos os arquivos.
 
     Args:
@@ -225,7 +225,7 @@ def identify_gaps(inventory: pd.DataFrame) -> pd.DataFrame:
     Returns:
         DataFrame das lacunas, com as colunas:
             'categoria': Categoria do arquivo
-            'faltando': lista com as datas de inicio dos períodos ausentes na categoria
+            'faltando': lista com as datas de início dos períodos ausentes na categoria
 
     """
 
@@ -447,7 +447,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
         inventory: Inventário de arquivos
 
     Returns:
-        Tupla com seis DataFrames:
+        Tupla com os DataFrames:
 
             reading: Medições da leitura. Colunas:
                 'categoria': Nome da subpasta onde o arquivo está
@@ -492,22 +492,28 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
 
-        ufs: Valores da Estado - Sigla, uma linha por arquivo e valor. Colunas:
+        ufs: Valores da coluna Estado - Sigla, uma linha por arquivo e valor. Colunas:
             'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
-            'uf': Valor da Estado - Sigla, como está escrito no arquivo
+            'uf': Valor da coluna Estado - Sigla, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
 
         cities: Pares UF + município, uma linha por arquivo e par. Colunas:
             'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
-            'uf': Valor da Estado - Sigla, como está escrito no arquivo
+            'uf': Valor da coluna Estado - Sigla, como está escrito no arquivo
             'municipio': Valor do Municipio, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse par
             Arquivos que falharam ficam de fora.
 
-        product: Valores da Coluna Produto, uma linha por arquivo e valor. Colunas:
+        product: Valores da coluna Produto, uma linha por arquivo e valor. Colunas:
             'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
-            'produto': Valor da Coluna Produto, como está escrito no arquivo
+            'produto': Valor da coluna Produto, como está escrito no arquivo
+            'linhas': Quantidade de linhas com esse valor
+            Arquivos que falharam ficam de fora.
+
+        measurements: Valores da coluna Unidade de Medida, uma linha por arquivo e valor. Colunas:
+            'categoria', 'arquivo', 'caminho', 'inicio': Identificação do arquivo
+            'medida': Valor da coluna Unidade de Medida, como está escrito no arquivo
             'linhas': Quantidade de linhas com esse valor
             Arquivos que falharam ficam de fora.
     """
@@ -557,6 +563,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     # Produtos encontrados
     product_rows = []
 
+    # Unidades de medida encontradas
+    measurement_rows = []
+
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
 
@@ -571,7 +580,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
             # Enquanto houver fila e (couber no orçamento ou um arquivo sendo processado)
             while queue and (reserved + weight(queue[0][1]) <= BUDGET or not running):
             
-                # tira o primeiro arquivo da fila
+                # Tira o primeiro arquivo da fila
                 position, row = queue.pop(0)
 
                 # Entrega o arquivo para o pool
@@ -583,7 +592,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
                 # Guarda a posição da future
                 running[future] = position
 
-            # Espera até pelo menos uma das que está rodando terminar
+            # Espera até pelo menos uma das que estão rodando terminar
             done, _ = wait(running, return_when=FIRST_COMPLETED)
 
             # Cada future pronta para a sua posição
@@ -768,6 +777,25 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
                             }
                         )
 
+                # Tira as unidades de medida do dicionário
+                measurements = profile.pop('medida')
+
+                # Arquivo que falhou não tem unidades de medida
+                if measurements is not None:
+
+                    # Cada unidade de medida do arquivo vira uma linha
+                    for measure, count in measurements.items():
+
+                        measurement_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'medida' : measure,
+                                'linhas' : count,
+                            }
+                        )
 
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
@@ -795,7 +823,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     ufs = pd.DataFrame(ufs_rows)
     cities = pd.DataFrame(cities_rows)
     product = pd.DataFrame(product_rows)
-    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product
+    measurements = pd.DataFrame(measurement_rows)
+
+    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product, measurements
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -840,7 +870,7 @@ def show_reading(reading: pd.DataFrame) -> None:
     summary['linhas_vazias'] = summary['linhas_vazias'].astype(int)
     summary['memoria'] = summary['memoria'].map(utils.format_mb)
 
-    REPORT.line('Totais por categoria (memoria = ocupada pelo pandas depois da leitura):')
+    REPORT.line('Totais por categoria (memória = ocupada pelo pandas depois da leitura):')
     REPORT.table(summary)
 
     REPORT.line(f'Total de linhas: {total_lines:,}')
@@ -1016,7 +1046,7 @@ def show_region(regions:pd.DataFrame) -> None:
 
     # Agrupa as linhas de todos os arquivos pelo valor da região, como foi feito com os desenhos
     found = regions.groupby('regiao').agg(
-        linhas = ('linhas', 'sum'),
+        linhas=('linhas', 'sum'),
         arquivos=('caminho', 'nunique'),
     )
 
@@ -1031,7 +1061,7 @@ def show_ufs(ufs:pd.DataFrame) -> None:
 
     # Agrupa as linhas de todos os arquivos pelo valor da UF, como foi feito com os desenhos
     found = ufs.groupby('uf').agg(
-        linhas = ('linhas', 'sum'),
+        linhas=('linhas', 'sum'),
         arquivos=('caminho', 'nunique'),
     )
 
@@ -1102,6 +1132,7 @@ def show_cities(cities: pd.DataFrame) -> None:
     REPORT.table(repeated.head(10))
 
 def show_products(products:pd.DataFrame) -> None:
+    """Imprime os valores do Produto e quantas linhas cada um tem."""
 
     REPORT.title("PRODUTOS")
 
@@ -1109,11 +1140,28 @@ def show_products(products:pd.DataFrame) -> None:
 
     # Agrupa as linhas de todos os arquivos pelo valor do produto, como foi feito com os desenhos
     found = products.groupby('produto').agg(
-        linhas = ('linhas', 'sum'),
+        linhas=('linhas', 'sum'),
         arquivos=('caminho', 'nunique'),
     )
     
     REPORT.table(found)
+
+def show_measurements(measure:pd.DataFrame) -> None:
+    """Imprime os valores da Unidade de Medida e quantas linhas cada um tem."""
+
+    REPORT.title("UNIDADES DE MEDIDA")
+
+    REPORT.line("Unidades de medida encontradas na exploração.")
+
+    # Agrupa as linhas de todos os arquivos pelo valor da unidade de medida, como foi feito com os desenhos
+    found = measure.groupby('medida').agg(
+        linhas=('linhas', 'sum'),
+        arquivos=('caminho', 'nunique'),
+    )
+    
+    REPORT.table(found)
+
+    REPORT.line('Após a execução foi identificado que a unidade métro cúbico está duplicada nos formatos m3 e m³')
 
 # endregion
 
@@ -1121,7 +1169,7 @@ def show_products(products:pd.DataFrame) -> None:
 
 def main():
 
-    # Inica o contador do tempo de execução do script
+    # Inicia o contador do tempo de execução do script
     start_count = time.perf_counter()
 
     # Lista os arquivos e o período que cada um cobre
@@ -1134,7 +1182,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products, measurements = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -1151,7 +1199,7 @@ def main():
     # Formatos do CNPJ da Revenda
     show_cnpj(cnpj, reading)
 
-    # Valores da Regiao
+    # Valores da Região
     show_region(regions)
 
     # Valores da UF
@@ -1163,13 +1211,16 @@ def main():
     # Produtos encontrados
     show_products(products)
 
+    # Unidades de medida encontradas
+    show_measurements(measurements)
+
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)
 
     # Diferença entre o contador final e o inicial do tempo de execução do script
     finish_counter = time.perf_counter() - start_count
 
-    print(f' TEMPO TOTAL DE EXECUÇÃO DO SCRIPT '.center(80, '='))
+    print(' TEMPO TOTAL DE EXECUÇÃO DO SCRIPT '.center(80, '='))
 
     print(f'Tempo: {utils.format_time(finish_counter)}')
 

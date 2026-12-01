@@ -73,15 +73,15 @@ Cabeçalho: igual nos 182 arquivos, com 16 colunas:
 
 Arquivos lidos sem erro: 182 de 182
 
-Totais por categoria (memoria = ocupada pelo pandas depois da leitura):
+Totais por categoria (memória = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       77.9 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        8.7 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.6 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.4 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      110.5 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       80.4 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |        7.5 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       20.8 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.3 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      112.0 |
 
 Total de linhas: 35,134,700
 
@@ -257,3 +257,16 @@ Produtos encontrados na exploração.
 | GASOLINA ADITIVADA |  1625953 |         58 |
 | GLP                |  6345989 |         45 |
 | GNV                |   565118 |         91 |
+
+## ============================== UNIDADES DE MEDIDA ==============================
+
+Unidades de medida encontradas na exploração.
+
+| medida     |   linhas |   arquivos |
+|:-----------|---------:|-----------:|
+| R$ / 13 kg |  6345989 |         45 |
+| R$ / litro | 28213002 |        137 |
+| R$ / m3    |     8732 |          1 |
+| R$ / m³    |   556386 |         90 |
+
+Após a execução foi identificado que a unidade métro cúbico está duplicada nos formatos m3 e m³

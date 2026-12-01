@@ -158,7 +158,7 @@ def format_time(value: float) -> str:
 
 # region Leitura dos arquivos
 
-def find_delimiter(path, sample_size= 64 * 1024) -> str | None:
+def find_delimiter(path, sample_size=64 * 1024) -> str | None:
     """Encontra o delimitador de um arquivo
 
     Usa a classe Sniffer da biblioteca csv para procurar o delimitador,
@@ -298,7 +298,6 @@ def find_values(value: pd.Series | pd.DataFrame) -> dict:
 
     Args:
         value: Coluna com os valores, como texto, ou DataFrame com as colunas a combinar.
-        value: Coluna com os valores como texto, ou DataFrame com as colunas a combinar
 
     Returns:
         Dict com cada valor encontrado e a quantidade de linhas. Campos vazios ficam de fora.
@@ -334,9 +333,10 @@ def profile_file(path) -> dict:
             'cnpj': Dict com cada formato do CNPJ da Revenda e a quantidade de linhas. \n
             'cnpj_falhas': Quantidade de CNPJs que não têm 14 dígitos. \n
             'regioes': Dict com cada valor da Regiao - Sigla e a quantidade de linhas. \n
-            'ufs': Dict com cada valor da UF - Sigla e a quantidade de linhas. \n
+            'ufs': Dict com cada valor da coluna Estado - Sigla e a quantidade de linhas. \n
             'municipios': Dict com cada par (Estado - Sigla, Municipio) e a quantidade de linhas. \n
-            'produto': Dict com cada valor da Coluna Produto e a quantidade de linhas. \n
+            'produto': Dict com cada valor da coluna Produto e a quantidade de linhas. \n
+            'medida': Dict com cada valor da coluna Unidade de Medida e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -370,6 +370,7 @@ def profile_file(path) -> dict:
             'ufs' : None,
             'municipios' : None,
             'produto' : None,
+            'medida' : None,
             'erro': str(e)
             }
 
@@ -427,6 +428,9 @@ def profile_file(path) -> dict:
     # Valores de produto encontrados no arquivo.
     product = find_values(df['Produto'])
 
+    # Unidades de medida encontradas no arquivo
+    measurement = find_values(df['Unidade de Medida'])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -443,6 +447,7 @@ def profile_file(path) -> dict:
         'regioes' : regions,
         'municipios' : cities,
         'produto' : product,
+        'medida' : measurement,
         'erro': None
         }
 
