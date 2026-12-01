@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import time
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from itertools import combinations
 
 # Biblioteca de terceiros
 import pandas as pd
@@ -566,6 +567,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     # Unidades de medida encontradas
     measurement_rows = []
 
+    # Bandeiras encontradas
+    brand_rows = []
+
     # Total de arquivos, para mostrar o progresso
     total = len(inventory)
 
@@ -797,6 +801,26 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
                             }
                         )
 
+                # Tira as bandeiras do dicionário
+                brands = profile.pop('bandeira')
+
+                # Arquivo que falhou não tem bandeiras
+                if brands is not None:
+
+                    # Cada bandeira do arquivo vira uma linha
+                    for brand, count in brands.items():
+
+                        brand_rows.append(
+                            {
+                                'categoria' : row.categoria,
+                                'arquivo' : row.arquivo,
+                                'caminho' : row.caminho,
+                                'inicio' : row.inicio,
+                                'bandeira' : brand,
+                                'linhas' : count,
+                            }
+                        )
+
     # Monta os DataFrames, com as colunas de identificação primeiro
     reading = pd.DataFrame(
         reading_rows,
@@ -824,8 +848,9 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     cities = pd.DataFrame(cities_rows)
     product = pd.DataFrame(product_rows)
     measurements = pd.DataFrame(measurement_rows)
+    brands = pd.DataFrame(brand_rows)
 
-    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product, measurements
+    return reading, nulls, dates, sales, cnpj, regions, ufs, cities, product, measurements, brands
 
 def show_reading(reading: pd.DataFrame) -> None:
     """Imprime arquivos que falharam, linhas, memória e tempo de leitura."""
@@ -1151,6 +1176,57 @@ def show_measurements(measure:pd.DataFrame) -> None:
 
     REPORT.line('Após a execução foi identificado que a unidade métro cúbico está duplicada nos formatos m3 e m³')
 
+def show_brands(brands:pd.DataFrame) -> None:
+    """Imprime as possíveis variantes de bandeiras encontradas na exploração."""
+
+    REPORT.title("BANDEIRAS")
+
+    REPORT.line("Possíveis variantes encontradas para a mesma bandeira")
+
+    # Agrupa as linhas de todos os arquivos pelo valor da bandeira, como foi feito com os desenhos
+    found = brands.groupby('bandeira').agg(
+        linhas=('linhas', 'sum'),
+    )
+
+    # Nomes das bandeiras: Sem acentos, com espaços laterais removidos e passados para maiúsculo
+    names = utils.remove_accents(found.index.to_series().str.strip().str.upper())
+
+    # Palavras em cada nome de bandeira. nome original : set com as palavras separadas
+    words = {original: set(norm.split()) for original, norm in names.items()}
+
+    # Pares em que todas as palavras de uma bandeira estão na outra
+    pairs = []
+
+    # Compara cada par de bandeiras.
+    for a, b in combinations(words, 2):
+
+        # Se a bandeira a é subconjunto da bandeira b
+        if words[a] <= words[b]:
+
+            # Todas as palavras de a estão em b: a é a base, b é a variante
+            pairs.append({'base': a, 'variante': b})
+
+        # Se a bandeira b é subconjunto da bandeira a
+        elif words[b] <= words[a]:
+
+            # Todas as palavras de b estão em a: b é a base, a é a variante
+            pairs.append({'base': b, 'variante': a})
+
+    # DataFrame com os pares de possíveis variantes. As colunas declaradas garantem a tabela mesmo sem nenhum par
+    pairs = pd.DataFrame(pairs, columns=['base', 'variante'])
+
+    # Linhas de cada lado do par, buscadas pelo nome no índice do found
+    pairs['linhas_base'] = pairs['base'].map(found['linhas'])
+    pairs['linhas_variante'] = pairs['variante'].map(found['linhas'])
+
+    # Ordena pela base, para os pares da mesma base ficarem juntos
+    pairs = pairs.sort_values('base')
+
+    REPORT.line(f'Bandeiras encontradas: {len(found)}')
+    REPORT.line(f'Pares em que todas as palavras de uma bandeira estão na outra: {len(pairs)}')
+
+    REPORT.table(pairs, index=False)
+
 # endregion
 
 # region Função principal
@@ -1170,7 +1246,7 @@ def main():
     show_format(inventory)
 
     # Lê cada arquivo uma vez
-    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products, measurements = profile_files(inventory)
+    reading, nulls, dates, sales, cnpj, regions, ufs, cities, products, measurements, brands = profile_files(inventory)
 
     # Linhas, memória, tempo e falhas de leitura
     show_reading(reading)
@@ -1201,6 +1277,9 @@ def main():
 
     # Unidades de medida encontradas
     show_measurements(measurements)
+
+    # Bandeiras encontradas
+    show_brands(brands)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

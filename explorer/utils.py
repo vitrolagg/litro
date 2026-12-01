@@ -349,6 +349,7 @@ def profile_file(path) -> dict:
             'municipios': Dict com cada par (Estado - Sigla, Municipio) e a quantidade de linhas. \n
             'produto': Dict com cada valor da coluna Produto e a quantidade de linhas. \n
             'medida': Dict com cada valor da coluna Unidade de Medida e a quantidade de linhas. \n
+            'bandeira': Dict com cada valor da coluna Bandeira e a quantidade de linhas. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
         Se a leitura falhar (ParserError ou UnicodeDecodeError), todas as
@@ -383,6 +384,7 @@ def profile_file(path) -> dict:
             'municipios' : None,
             'produto' : None,
             'medida' : None,
+            'bandeira' : None,
             'erro': str(e)
             }
 
@@ -443,6 +445,8 @@ def profile_file(path) -> dict:
     # Unidades de medida encontradas no arquivo
     measurement = find_values(df['Unidade de Medida'])
 
+    brand = find_values(df['Bandeira'])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -460,6 +464,7 @@ def profile_file(path) -> dict:
         'municipios' : cities,
         'produto' : product,
         'medida' : measurement,
+        'bandeira' : brand,
         'erro': None
         }
 

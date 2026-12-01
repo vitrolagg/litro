@@ -77,11 +77,11 @@ Totais por categoria (memória = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       79.1 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       15.3 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       24.7 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.4 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      122.4 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       73.3 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       14.3 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       27.8 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        4.9 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      120.3 |
 
 Total de linhas: 35,134,700
 
@@ -270,3 +270,25 @@ Unidades de medida encontradas na exploração.
 | R$ / m³    |   556386 |         90 |
 
 Após a execução foi identificado que a unidade métro cúbico está duplicada nos formatos m3 e m³
+
+## ================================== BANDEIRAS ===================================
+
+Possíveis variantes encontradas para a mesma bandeira
+
+Bandeiras encontradas: 281
+
+Pares em que todas as palavras de uma bandeira estão na outra: 11
+
+| base         | variante             |   linhas_base |   linhas_variante |
+|:-------------|:---------------------|--------------:|------------------:|
+| ALE          | ALE COMBUSTÍVEIS     |        108340 |            106501 |
+| COSAN        | COSAN LUBRIFICANTES  |         14528 |            972090 |
+| DELTA        | ASA DELTA            |           575 |                 4 |
+| DELTA        | DELTA BRASIL         |           575 |                42 |
+| FEDERAL      | FEDERAL ENERGIA      |         21151 |              2508 |
+| LATINA       | AMERICA LATINA       |         34379 |                 6 |
+| PETROX       | PETROX DISTRIBUIDORA |          2197 |             26427 |
+| RAIZEN       | RAIZEN MIME          |       3286673 |             65017 |
+| RAIZEN       | RAÍZEN TARUMÃ        |       3286673 |              1524 |
+| SUPERGASBRAS | SUPERGASBRAS ENERGIA |            77 |            185776 |
+| VIBRA        | VIBRA ENERGIA        |       1144740 |            553044 |
