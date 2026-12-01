@@ -154,6 +154,18 @@ def format_time(value: float) -> str:
         
             return f'{result:.2f} hora'
 
+def remove_accents(column: pd.Series) -> pd.Series:
+    """Tira os acentos de uma coluna de texto.
+
+    O NFKD separa a letra do acento ('Â' vira 'A' + '^'). O encode para ASCII com
+    errors='ignore' descarta o que não existe no ASCII, e o decode volta os bytes para texto.
+
+    Atenção: além dos acentos, o encode também apaga qualquer outro caractere fora do
+    ASCII, como o apóstrofo curvo (’) e o º.
+    """
+
+    return column.str.normalize('NFKD').str.encode('ascii', errors='ignore').str.decode('ascii')
+
 # endregion
 
 # region Leitura dos arquivos

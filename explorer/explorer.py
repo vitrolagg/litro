@@ -1067,18 +1067,6 @@ def show_ufs(ufs:pd.DataFrame) -> None:
 
     REPORT.table(found)
 
-def remove_accents(column: pd.Series) -> pd.Series:
-    """Tira os acentos de uma coluna de texto.
-
-    O NFKD separa a letra do acento ('Â' vira 'A' + '^'). O encode para ASCII com
-    errors='ignore' descarta o que não existe no ASCII, e o decode volta os bytes para texto.
-
-    Atenção: além dos acentos, o encode também apaga qualquer outro caractere fora do
-    ASCII, como o apóstrofo curvo (’) e o º.
-    """
-
-    return column.str.normalize('NFKD').str.encode('ascii', errors='ignore').str.decode('ascii')
-
 def show_cities(cities: pd.DataFrame) -> None:
     """Imprime quantas linhas o strip + upper altera, os municípios com mais de uma grafia
     na mesma UF e os nomes de município que existem em mais de uma UF."""
@@ -1095,7 +1083,7 @@ def show_cities(cities: pd.DataFrame) -> None:
     pairs['padrao'] = pairs['municipio'].str.strip().str.upper()
 
     # Nome padronizado e sem acento: a chave usada para comparar
-    pairs['sem_acento'] = remove_accents(pairs['padrao'])
+    pairs['sem_acento'] = utils.remove_accents(pairs['padrao'])
 
     # Linhas alteradas pelo strip + upper. Soma a coluna linhas, porque cada par representa muitas linhas
     changed = int(pairs.loc[pairs['padrao'] != pairs['municipio'], 'linhas'].sum())
