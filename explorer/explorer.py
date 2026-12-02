@@ -864,6 +864,8 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
             'datas_falhas',
             'venda_falhas',
             'cnpj_falhas',
+            'duplicatas_exatas',
+            'duplicatas_chaves',
             'erro'
             ]
         )
@@ -878,6 +880,7 @@ def profile_files(inventory: pd.DataFrame) -> tuple[pd.DataFrame, ...]:
     product = pd.DataFrame(product_rows)
     measurements = pd.DataFrame(measurement_rows)
     brands = pd.DataFrame(brand_rows)
+
     # As colunas declaradas garantem a tabela mesmo se nenhum arquivo tiver preço inválido
     pricing_errors = pd.DataFrame(
         pricin_errors_rows,
@@ -1282,6 +1285,34 @@ def show_pricing_errors(pricing_errors: pd.DataFrame) -> None:
 
         REPORT.table(found)
 
+def show_duplicates(reading: pd.DataFrame) -> None:
+    """Imprime, por categoria, as linhas repetidas por inteiro e as repetidas pela chave CNPJ + produto + data."""
+
+    REPORT.title('DUPLICATAS')
+
+    # Colunas de contagem usadas na tabela
+    counts = ['linhas', 'duplicatas_exatas', 'duplicatas_chaves']
+
+    # Arquivo que falhou na leitura não tem contagem, então fica de fora
+    read = reading[reading['erro'].isna()]
+
+    # Soma as contagens de todos os arquivos de cada categoria
+    by_category = read.groupby('categoria')[counts].sum()
+
+    # Linha com o histórico inteiro
+    by_category.loc['total'] = by_category.sum()
+
+    # Mesma chave, mas com algum outro campo diferente. Toda cópia exata também é cópia pela chave, por isso a subtração funciona
+    by_category['conflitos'] = by_category['duplicatas_chaves'] - by_category['duplicatas_exatas']
+
+    # Quanto das linhas a regra "manter a primeira" descartaria
+    by_category['% chave'] = by_category['duplicatas_chaves'] / by_category['linhas'] * 100
+
+    REPORT.line('Linhas repetidas dentro de cada arquivo, sem contar a primeira ocorrência.')
+    REPORT.line('Chave: CNPJ da Revenda + Produto + Data da Coleta. Conflitos: mesma chave com algum outro campo diferente.')
+
+    REPORT.table(by_category, floatfmt=('', '.0f', '.0f', '.0f', '.0f', '.3f'))
+
 # endregion
 
 # region Função principal
@@ -1338,6 +1369,9 @@ def main():
 
     # Preços que convertem mas são zero ou negativos
     show_pricing_errors(pricing_errors)
+
+    # Duplicatas completas e duplicatas de chave
+    show_duplicates(reading)
 
     # Salva o resultado da exploração em markdown
     REPORT.save(REPORT_PATH)

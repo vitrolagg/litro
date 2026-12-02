@@ -341,6 +341,14 @@ def count_error_pricing(price: pd.Series, product: pd.Series) -> dict:
     # Pega o produto só das linhas inválidas e conta cada um
     return product[invalid].value_counts().to_dict()
 
+def count_duplicates(frame:pd.DataFrame, keys: list[str] | None = None) -> tuple[int, int]:
+    '''Conta as linhas duplicadas de um DataFrame, com base nas chaves passadas.
+
+        Quando keys = None o retorno é a comparação de todas as colunas.
+    '''
+    
+    return int(frame.duplicated(subset=keys).sum())
+
 def profile_file(path) -> dict:
     """Lê um arquivo uma vez e devolve tudo o que a exploração mede nele.
 
@@ -373,6 +381,8 @@ def profile_file(path) -> dict:
             'produto': Dict com cada valor da coluna Produto e a quantidade de linhas. \n
             'medida': Dict com cada valor da coluna Unidade de Medida e a quantidade de linhas. \n
             'bandeira': Dict com cada valor da coluna Bandeira e a quantidade de linhas. \n
+            'duplicatas_exatas': Quantidade de linhas completamente duplicadas. \n
+            'duplicatas_chaves': Quantidade de linhas duplicadas considerando apenas as colunas especificadas. \n
             'preco_errado': Quantidade de preços que convertem mas não fazem sentido, como 0 ou negativo. \n
             'erro': Mensagem do erro, se a leitura falhar, ou None. \n
 
@@ -410,6 +420,8 @@ def profile_file(path) -> dict:
             'medida' : None,
             'bandeira' : None,
             'preco_errado' : None,
+            'duplicatas_exatas' : None,
+            'duplicatas_chaves' : None,
             'erro': str(e)
             }
 
@@ -476,6 +488,12 @@ def profile_file(path) -> dict:
     # Quantidade de preços que convertem mas não fazem sentido
     princing_errors = count_error_pricing(df['Valor de Venda'], df['Produto'])
 
+    # Quantidade de linhas completamente duplicadas
+    exact_duplicates = count_duplicates(df)
+
+    # Quantidade de linhas duplicadas considerando apenas as chaves
+    key_duplicates = count_duplicates(df, ['CNPJ da Revenda', 'Produto', 'Data da Coleta'])
+
     return {
         'segundos': seconds, 
         'memoria_mb': memory_mb, 
@@ -495,6 +513,8 @@ def profile_file(path) -> dict:
         'medida' : measurement,
         'bandeira' : brand,
         'preco_errado' : princing_errors,
+        'duplicatas_exatas' : exact_duplicates,
+        'duplicatas_chaves' : key_duplicates,
         'erro': None
         }
 

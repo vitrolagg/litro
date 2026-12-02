@@ -77,11 +77,11 @@ Totais por categoria (memória = ocupada pelo pandas depois da leitura):
 
 | categoria                        |   arquivos |   linhas |   linhas_vazias | memoria   |   segundos |
 |:---------------------------------|-----------:|---------:|----------------:|:----------|-----------:|
-| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       69.1 |
-| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       14.2 |
-| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       26.0 |
-| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.3 |
-| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      112.5 |
+| Combustíveis automotivos         |         45 | 25464380 |            9114 | 21.85 GB  |       83.9 |
+| Etanol Hidratado + Gasolina C    |         46 |  2269530 |               0 | 1.92 GB   |       14.8 |
+| GLP P13                          |         45 |  6345989 |               0 | 5.37 GB   |       23.5 |
+| Óleo Diesel (S-500 e S-10) + GNV |         46 |  1054801 |            1477 | 914.00 MB |        3.4 |
+| total                            |        182 | 35134700 |           10591 | 30.04 GB  |      125.6 |
 
 Total de linhas: 35,134,700
 
@@ -296,3 +296,17 @@ Pares em que todas as palavras de uma bandeira estão na outra: 11
 ## =============================== PREÇOS INVÁLIDOS ===============================
 
 Preços que convertem mas são zero ou negativos: 0
+
+## ================================== DUPLICATAS ==================================
+
+Linhas repetidas dentro de cada arquivo, sem contar a primeira ocorrência.
+
+Chave: CNPJ da Revenda + Produto + Data da Coleta. Conflitos: mesma chave com algum outro campo diferente.
+
+| categoria                        |   linhas |   duplicatas_exatas |   duplicatas_chaves |   conflitos |   % chave |
+|:---------------------------------|---------:|--------------------:|--------------------:|------------:|----------:|
+| Combustíveis automotivos         | 25464380 |                9255 |                9277 |          22 |     0.036 |
+| Etanol Hidratado + Gasolina C    |  2269530 |                  12 |                  16 |           4 |     0.001 |
+| GLP P13                          |  6345989 |                   0 |                   0 |           0 |     0.000 |
+| Óleo Diesel (S-500 e S-10) + GNV |  1054801 |                1480 |                1480 |           0 |     0.140 |
+| total                            | 35134700 |               10747 |               10773 |          26 |     0.031 |
