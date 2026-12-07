@@ -6,6 +6,7 @@ from typing import Literal
 import time
 import zipfile
 import shutil
+import codecs
 
 # Biblioteca de terceiros
 import pandas as pd
@@ -21,6 +22,9 @@ MAX_ATTEMPTS = 15
 
 # Tamanho de cada pedaço copiado ao descompactar o zip (1 MB)
 COPY_CHUNK_SIZE = 1024 * 1024
+
+# Tamanho de cada pedaço lido ao testar o encoding do arquivo (1 MB)
+ENCODING_CHUNK_SIZE = 1024 * 1024
 
 # endregion
 
@@ -52,6 +56,48 @@ def unzip_csv(zip_path: Path, output_path: Path) -> None:
 
             # Copia o conteúdo descompactado em pedaços, sem carregar o arquivo inteiro na memória
             shutil.copyfileobj(fin, fout, COPY_CHUNK_SIZE)
+
+def find_encoding(path: Path) -> str:
+    """Descobre em qual encoding o arquivo está"""
+
+    for enc in ENCODINGS:
+
+        # Decodificador incremental para este teste
+        decoder = codecs.getincrementaldecoder(enc)()
+
+        try:
+
+            # Abre em modo binário
+            with open(path, 'rb') as f:
+
+                while True:
+
+                    # Lê o próximo pedaço do arquivo, do tamanho de ENCODING_CHUNK_SIZE
+                    chunk = f.read(ENCODING_CHUNK_SIZE)
+
+                    # Se o chunk vier vazio (final do arquivo)
+                    if not chunk:
+
+                        # Sai do loop
+                        break
+
+                    # Tenta decodificar o chunk. Lança UnicodeDecodeError se tiver byte inválido.
+                    decoder.decode(chunk)
+
+                # Fim do arquivo. Lança exceção se estiver esperando o resto de um caractere incompleto
+                decoder.decode(b"", final=True)
+
+            # Quando chega aqui, o arquivo é válido e a função retorna
+            return enc
+
+        # O encoding testado não serviu
+        except UnicodeDecodeError:
+
+            # Testa o próximo da lista
+            continue
+
+    # Latin-1 aceita qualquer coisa, então o código nunca deve chegar aqui
+    return "latin-1"
 
 # endregion
 
@@ -158,8 +204,30 @@ def download(url:str, destination:Path) -> None:
 # region Função de leitura do arquivo baixado
 
 def read_raw(path:Path) -> pd.DataFrame:
+    """Lê o CSV bruto e devolve um DataFrame com todas as colunas como texto.
 
-    pass
+    O encoding é detectado arquivo a arquivo, porque o raw guarda os bytes
+    originais sem conversão. Nenhuma coluna é tipada aqui: a tipagem fica
+    no transform.
+
+    Não trata erros de leitura. Se o arquivo estiver corrompido, 
+    a exceção do pandas sobe sem tratamento
+
+    Args:
+        path: Caminho para o CSV bruto
+
+    Returns:
+        DataFrame com o conteúdo do arquivo, com todas as colunas do tipo str.
+    """
+
+    # Descobre o encoding do arquivo
+    encode = find_encoding(path)
+
+    # Lê o CSV com separador ';', tudo como texto e com o encoding detectado
+    df = pd.read_csv(path, sep=';', dtype=str, encoding=encode)
+
+    # Devolve o DataFrame sem nenhuma transformação
+    return df
 
 # endregion
 
