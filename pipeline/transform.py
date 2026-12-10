@@ -119,7 +119,7 @@ def discard_empty_rows(df:pd.DataFrame) -> pd.DataFrame:
         DataFrame sem as linhas totalmente vazias.
     """
 
-    pass
+    return df.dropna(how="all")
 
 # Ordem 2
 def discard_columns(df:pd.DataFrame, columns:list[str]) -> pd.DataFrame:
@@ -280,7 +280,11 @@ def transform(df:pd.DataFrame) -> pd.DataFrame:
         coluna do banco.
     """
 
+    # Verifica o cabeçalho do DataFrame
     df = check_header(df)
+
+    # Discarta as linhas vazias
+    df = discard_empty_rows(df)
 
 # endregion
 

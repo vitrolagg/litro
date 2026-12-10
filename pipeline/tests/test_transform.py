@@ -15,7 +15,7 @@ import pytest
 
 # region Funções a serem testadas
 
-from transform import check_header
+from transform import check_header, discard_empty_rows
 
 # Cabeçalho esperado, importado para o teste acompanhar mudanças no transform
 from transform import EXPECTED_HEADER
@@ -146,5 +146,58 @@ def test_check_header_raises_when_df_has_no_columns():
 
     # Todas as 16 colunas esperadas aparecem como faltando
     assert str(EXPECTED_HEADER) in str(excinfo.value)
+
+# Testa se a função discard_empty_rows remove a linha totalmente vazia e mantém as outras, com o índice original
+def test_discard_empty_rows_removes_only_fully_empty_rows():
+
+    # DataFrame com a linha do meio totalmente vazia (None vira nulo, como o campo vazio no read_csv)
+    df = pd.DataFrame(
+        [
+            ["SÃO PAULO", "GASOLINA", "6,29"],
+            [None, None, None],
+            ["CAMPINAS", "ETANOL", "4,19"],
+        ],
+        columns=["Municipio", "Produto", "Valor de Venda"],
+        dtype=str,
+    )
+
+    # Resultado esperado: as linhas 0 e 2, mantendo os rótulos originais do índice
+    expected = pd.DataFrame(
+        [
+            ["SÃO PAULO", "GASOLINA", "6,29"],
+            ["CAMPINAS", "ETANOL", "4,19"],
+        ],
+        columns=["Municipio", "Produto", "Valor de Venda"],
+        index=[0, 2],
+        dtype=str,
+    )
+
+    # Remove as linhas vazias com a função testada
+    result = discard_empty_rows(df)
+
+    # Verifica se sobraram exatamente as linhas esperadas, com o mesmo índice
+    pd.testing.assert_frame_equal(result, expected)
+
+# Testa se a função discard_empty_rows mantém a linha com apenas um campo preenchido
+def test_discard_empty_rows_keeps_partially_empty_row():
+
+    # DataFrame com uma linha completa e outra só com o município preenchido
+    df = pd.DataFrame(
+        [
+            ["SÃO PAULO", "GASOLINA", "6,29"],
+            ["CAMPINAS", None, None],
+        ],
+        columns=["Municipio", "Produto", "Valor de Venda"],
+        dtype=str,
+    )
+
+    # Guarda uma cópia para comparar depois da chamada
+    expected = df.copy()
+
+    # Remove as linhas vazias com a função testada
+    result = discard_empty_rows(df)
+
+    # Nenhuma linha é totalmente vazia, então as duas ficam
+    pd.testing.assert_frame_equal(result, expected)
 
 # endregion
