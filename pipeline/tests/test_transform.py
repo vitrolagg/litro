@@ -15,7 +15,7 @@ import pytest
 
 # region Funções a serem testadas
 
-from transform import check_header, discard_empty_rows
+from transform import check_header, discard_empty_rows, discard_columns
 
 # Cabeçalho esperado, importado para o teste acompanhar mudanças no transform
 from transform import EXPECTED_HEADER
@@ -198,6 +198,35 @@ def test_discard_empty_rows_keeps_partially_empty_row():
     result = discard_empty_rows(df)
 
     # Nenhuma linha é totalmente vazia, então as duas ficam
+    pd.testing.assert_frame_equal(result, expected)
+
+# Testa se a função discard_columns remove as colunas 'Complemento' e 'Valor de Compra' e mantém as outras
+def test_discard_columns_removes_given_columns():
+
+    # DataFrame com as duas colunas descartadas no meio das colunas que ficam
+    df = pd.DataFrame(
+        [
+            ["SÃO PAULO", "LOJA 1", "6,29", "5,10"],
+            ["CAMPINAS", None, "4,19", None],
+        ],
+        columns=["Municipio", "Complemento", "Valor de Venda", "Valor de Compra"],
+        dtype=str,
+    )
+
+    # Resultado esperado: só as colunas que não foram descartadas, com os mesmos valores
+    expected = pd.DataFrame(
+        [
+            ["SÃO PAULO", "6,29"],
+            ["CAMPINAS", "4,19"],
+        ],
+        columns=["Municipio", "Valor de Venda"],
+        dtype=str,
+    )
+
+    # Remove as colunas com a função testada, usando a mesma lista do transform
+    result = discard_columns(df, columns=["Complemento", "Valor de Compra"])
+
+    # Verifica se as colunas descartadas não aparecem na saída e o resto ficou igual
     pd.testing.assert_frame_equal(result, expected)
 
 # endregion

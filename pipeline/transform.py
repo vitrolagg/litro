@@ -136,7 +136,7 @@ def discard_columns(df:pd.DataFrame, columns:list[str]) -> pd.DataFrame:
         DataFrame sem as colunas informadas.
     """
 
-    pass
+    return df.drop(columns=columns)
 
 # Ordem 3
 def normalize_column(df:pd.DataFrame, column:str) -> pd.DataFrame:
@@ -285,6 +285,9 @@ def transform(df:pd.DataFrame) -> pd.DataFrame:
 
     # Discarta as linhas vazias
     df = discard_empty_rows(df)
+
+    # Discarta as colunas que não são usadas no pipeline
+    df = discard_columns(df, columns=["Complemento", "Valor de Compra"])
 
 # endregion
 
