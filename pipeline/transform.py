@@ -38,6 +38,21 @@ EXPECTED_HEADER = [
     "Bandeira",
 ]
 
+# Colunas que recebem upper
+UPPER_COLUMNS = [
+
+    # Siglas da região e da UF (tabela state)
+    "Regiao - Sigla",
+    "Estado - Sigla",
+
+    # Parte da chave da tabela city
+    "Municipio",
+
+    # product.name e brand.name são UNIQUE
+    "Produto",
+    "Bandeira",
+]
+
 # endregion
 
 # region Funções auxiliares
@@ -138,22 +153,53 @@ def discard_columns(df:pd.DataFrame, columns:list[str]) -> pd.DataFrame:
 
     return df.drop(columns=columns)
 
-# Ordem 3
-def normalize_column(df:pd.DataFrame, column:str) -> pd.DataFrame:
-    """Padroniza o texto de uma coluna com strip e upper.
+# Ordem 3.1
+def strip_columns(df:pd.DataFrame) -> pd.DataFrame:
+    """Remove os espaços do início e do fim em todas as colunas.
 
-    Remove os espaços do início e do fim e passa o texto para
-    maiúsculas. Os acentos são mantidos.
+    Os espaços do meio do texto são mantidos e os campos nulos
+    continuam nulos. Precisa rodar antes das conversões de data e
+    preço, porque usa os métodos .str, que só funcionam enquanto as
+    colunas são texto.
 
     Args:
-        df: DataFrame que contém a coluna.
-        column: Nome da coluna a ser padronizada.
+        df: DataFrame com todas as colunas em texto.
 
     Returns:
-        DataFrame com a coluna informada padronizada.
+        DataFrame com o texto de todas as colunas sem espaços nas pontas.
     """
 
-    pass
+    # Para cada coluna do DataFrame
+    for column in df.columns:
+
+        # Tira os espaços das pontas (valor nulo continua nulo)
+        df[column] = df[column].str.strip()
+
+    # Devolve o DataFrame com as colunas padronizadas
+    return df
+
+# Ordem 3.2
+def normalize_column(df:pd.DataFrame, columns:list[str]) -> pd.DataFrame:
+    """Passa para maiúsculas o texto das colunas recebidas em columns.
+
+    Os acentos são mantidos. As demais ficam como estão.
+
+    Args:
+        df: DataFrame que contém as colunas.
+        columns: Nomes das colunas a serem passadas para maiúsculas.
+
+    Returns:
+        DataFrame com as colunas informadas em maiúsculas.
+    """
+
+    # Para cada coluna informada
+    for column in columns:
+
+        # Passa o texto para maiúsculas (acentos mantidos, nulo continua nulo)
+        df[column] = df[column].str.upper()
+
+    # Devolve o DataFrame com as colunas padronizadas
+    return df
 
 # Ordem 4
 def convert_date(df:pd.DataFrame) -> pd.DataFrame:
@@ -289,5 +335,10 @@ def transform(df:pd.DataFrame) -> pd.DataFrame:
     # Discarta as colunas que não são usadas no pipeline
     df = discard_columns(df, columns=["Complemento", "Valor de Compra"])
 
-# endregion
+    # Tira os espaços das pontas em todas as colunas
+    df = strip_columns(df)
 
+    # Passa para maiúsculas as colunas que identificam um registro no banco
+    df = normalize_column(df, columns=UPPER_COLUMNS)
+
+# endregion

@@ -15,10 +15,10 @@ import pytest
 
 # region Funções a serem testadas
 
-from transform import check_header, discard_empty_rows, discard_columns
+from transform import check_header, discard_empty_rows, discard_columns, strip_columns, normalize_column
 
-# Cabeçalho esperado, importado para o teste acompanhar mudanças no transform
-from transform import EXPECTED_HEADER
+# Constantes importadas para o teste acompanhar mudanças no transform
+from transform import EXPECTED_HEADER, UPPER_COLUMNS
 
 # endregion
 
@@ -228,5 +228,76 @@ def test_discard_columns_removes_given_columns():
 
     # Verifica se as colunas descartadas não aparecem na saída e o resto ficou igual
     pd.testing.assert_frame_equal(result, expected)
+
+# Testa se a função strip_columns tira os espaços das pontas em todas as colunas, mantém o do meio e o nulo
+def test_strip_columns_strips_all_columns_and_keeps_inner_spaces_and_nulls():
+
+    # DataFrame com espaços nas pontas em todas as colunas, espaço duplo no meio e um campo nulo
+    df = pd.DataFrame(
+        [
+            [" POSTO  X ", " 12.345.678/0001-90", "RUA A "],
+            ["POSTO Y", "98765432000110 ", None],
+        ],
+        columns=["Revenda", "CNPJ da Revenda", "Nome da Rua"],
+        dtype=str,
+    )
+
+    # Resultado esperado: pontas limpas, espaço do meio mantido e o nulo continua nulo
+    expected = pd.DataFrame(
+        [
+            ["POSTO  X", "12.345.678/0001-90", "RUA A"],
+            ["POSTO Y", "98765432000110", None],
+        ],
+        columns=["Revenda", "CNPJ da Revenda", "Nome da Rua"],
+        dtype=str,
+    )
+
+    # Padroniza os espaços com a função testada
+    result = strip_columns(df)
+
+    # Verifica se todas as colunas ficaram como o esperado
+    pd.testing.assert_frame_equal(result, expected)
+
+# Testa se a função normalize_column passa para maiúsculas as colunas de identificação, mantendo o acento
+def test_normalize_column_uppercases_keeping_accents():
+
+    # DataFrame com o município em minúsculas e com acento
+    df = pd.DataFrame(
+        [["são paulo", "gasolina"]],
+        columns=["Municipio", "Produto"],
+        dtype=str,
+    )
+
+    # Passa para maiúsculas com a função testada
+    result = normalize_column(df, columns=["Municipio", "Produto"])
+
+    # Verifica se o município virou maiúsculo com o acento mantido
+    assert result.loc[0, "Municipio"] == "SÃO PAULO"
+
+    # Verifica se a outra coluna informada também virou maiúscula
+    assert result.loc[0, "Produto"] == "GASOLINA"
+
+# Testa se a função normalize_column não altera a unidade de medida, a revenda nem o endereço
+def test_normalize_column_keeps_other_columns_unchanged():
+
+    # DataFrame com as colunas de UPPER_COLUMNS e as que não devem mudar, todas em minúsculas
+    df = pd.DataFrame(
+        [["se", "sp", "são paulo", "gasolina", "vibra", "R$ / m³", "posto x", "rua a", "centro"]],
+        columns=UPPER_COLUMNS + ["Unidade de Medida", "Revenda", "Nome da Rua", "Bairro"],
+        dtype=str,
+    )
+
+    # Passa para maiúsculas usando a mesma constante do transform
+    result = normalize_column(df, columns=UPPER_COLUMNS)
+
+    # A unidade de medida continua com o 'm³' minúsculo
+    assert result.loc[0, "Unidade de Medida"] == "R$ / m³"
+
+    # A revenda não muda
+    assert result.loc[0, "Revenda"] == "posto x"
+
+    # O endereço também não muda
+    assert result.loc[0, "Nome da Rua"] == "rua a"
+    assert result.loc[0, "Bairro"] == "centro"
 
 # endregion
